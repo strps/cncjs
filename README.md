@@ -172,6 +172,8 @@ sudo npm install --unsafe-perm -g cncjs
 
 Check out [https://github.com/cncjs/cncjs/wiki/Installation](https://github.com/cncjs/cncjs/wiki/Installation) for other installation methods.
 
+To prepare a dedicated Linux computer for a CNC router, refer to [Operating system setup](docs/os-setup.md).
+
 ### Upgrade
 
 Run `npm install -g cncjs@latest` to install the latest version. To determine the version, use `cncjs --version`.
