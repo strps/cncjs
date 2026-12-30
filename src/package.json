@@ -47,6 +47,7 @@
     "minimatch": "~3.1.4",
     "mkdirp": "~0.5.1",
     "morgan": "~1.9.1",
+    "nodemailer": "^8.0.11",
     "range_check": "~1.4.0",
     "regenerator-runtime": "~0.13.10",
     "registry-auth-token": "~3.4.0",
