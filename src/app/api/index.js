@@ -416,6 +416,86 @@ events.update = (id, options) => new Promise((resolve, reject) => {
 });
 
 //
+// Notifier
+//
+const notifier = {};
+
+notifier.get = () => new Promise((resolve, reject) => {
+  authrequest
+    .get('/api/notifier')
+    .end((err, res) => {
+      if (err) {
+        reject(res);
+      } else {
+        resolve(res);
+      }
+    });
+});
+
+notifier.set = (options) => new Promise((resolve, reject) => {
+  authrequest
+    .post('/api/notifier')
+    .send(options)
+    .end((err, res) => {
+      if (err) {
+        reject(res);
+      } else {
+        resolve(res);
+      }
+    });
+});
+
+notifier.createChannel = (options) => new Promise((resolve, reject) => {
+  authrequest
+    .post('/api/notifier/channels')
+    .send(options)
+    .end((err, res) => {
+      if (err) {
+        reject(res);
+      } else {
+        resolve(res);
+      }
+    });
+});
+
+notifier.updateChannel = (id, options) => new Promise((resolve, reject) => {
+  authrequest
+    .put('/api/notifier/channels/' + id)
+    .send(options)
+    .end((err, res) => {
+      if (err) {
+        reject(res);
+      } else {
+        resolve(res);
+      }
+    });
+});
+
+notifier.deleteChannel = (id) => new Promise((resolve, reject) => {
+  authrequest
+    .delete('/api/notifier/channels/' + id)
+    .end((err, res) => {
+      if (err) {
+        reject(res);
+      } else {
+        resolve(res);
+      }
+    });
+});
+
+notifier.testChannel = (id) => new Promise((resolve, reject) => {
+  authrequest
+    .post(`/api/notifier/channels/${id}/test`)
+    .end((err, res) => {
+      if (err) {
+        reject(res);
+      } else {
+        resolve(res);
+      }
+    });
+});
+
+//
 // Macros
 //
 const macros = {};
@@ -757,4 +837,5 @@ export default {
   macros,
   mdi,
   users,
+  notifier,
 };

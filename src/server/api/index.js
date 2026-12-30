@@ -9,6 +9,7 @@ import * as machines from './api.machines';
 import * as macros from './api.macros';
 import * as mdi from './api.mdi';
 import * as users from './api.users';
+import * as notifier from './api.notifier';
 import * as tool from './api.tool';
 
 export {
@@ -23,5 +24,6 @@ export {
   macros,
   mdi,
   users,
+  notifier,
   tool,
 };

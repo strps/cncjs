@@ -8770,6 +8770,7 @@ __metadata:
     mousetrap: "npm:~1.6.3"
     namespace-constants: "npm:~0.5.0"
     nib: "npm:~1.2.0"
+    nodemailer: "npm:^8.0.11"
     normalize.css: "npm:~8.0.1"
     opencollective: "npm:~1.0.3"
     path-browserify: "npm:^1.0.1"
@@ -17646,6 +17647,13 @@ __metadata:
   version: 2.0.8
   resolution: "node-releases@npm:2.0.8"
   checksum: 10/b1ab02c0d5d8e081bf9537232777a7a787dc8fef07f70feabe70a344599b220fe16462f746ac30f3eed5a58549445ad69368964d12a1f8b3b764f6caab7ba34a
+  languageName: node
+  linkType: hard
+
+"nodemailer@npm:^8.0.11":
+  version: 8.0.11
+  resolution: "nodemailer@npm:8.0.11"
+  checksum: 10/81f74337c99d5af0ced47558d7e0bf629b5f4c4f5403fd7e515430b3ce982fdf72ab09a18040822090c640e3707d7e32172de66265e5f04097150d1c07b4b567
   languageName: node
   linkType: hard
 

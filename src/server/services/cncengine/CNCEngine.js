@@ -10,6 +10,7 @@ import store from '../../store';
 import config from '../configstore';
 import taskRunner from '../taskrunner';
 import monitor from '../monitor';
+import notifier from '../notifier';
 import {
   GrblController,
   MarlinController,
@@ -80,9 +81,10 @@ class CNCEngine {
           this.io.emit('task:error', ...args);
         }
       },
-      configChange: (...args) => {
+      configChange: () => {
         if (this.io) {
-          this.io.emit('config:change', ...args);
+          // Do not send the configuration: it contains secrets
+          this.io.emit('config:change');
         }
       },
       watchDirectoryChange: (...args) => {
@@ -324,6 +326,8 @@ class CNCEngine {
               log.error(`Serial port "${port}" was not properly closed`);
             }
             store.set(`controllers[${JSON.stringify(port)}]`, controller);
+
+            notifier.watch(port, controller);
 
             // Join the room
             socket.join(port);

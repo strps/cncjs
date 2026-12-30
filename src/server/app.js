@@ -288,6 +288,14 @@ const appMain = () => {
     app.put(urljoin(settings.route, 'api/events/:id'), api.events.update);
     app.delete(urljoin(settings.route, 'api/events/:id'), api.events.__delete);
 
+    // Notifier
+    app.get(urljoin(settings.route, 'api/notifier'), api.notifier.get);
+    app.post(urljoin(settings.route, 'api/notifier'), api.notifier.set);
+    app.post(urljoin(settings.route, 'api/notifier/channels'), api.notifier.createChannel);
+    app.put(urljoin(settings.route, 'api/notifier/channels/:id'), api.notifier.updateChannel);
+    app.delete(urljoin(settings.route, 'api/notifier/channels/:id'), api.notifier.deleteChannel);
+    app.post(urljoin(settings.route, 'api/notifier/channels/:id/test'), api.notifier.testChannel);
+
     // Machines
     app.get(urljoin(settings.route, 'api/machines'), api.machines.fetch);
     app.post(urljoin(settings.route, 'api/machines'), api.machines.create);
