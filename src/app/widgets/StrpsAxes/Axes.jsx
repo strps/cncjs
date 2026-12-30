@@ -3,6 +3,7 @@ import React from 'react';
 import DisplayPanel from './DisplayPanel';
 import Keypad from './Keypad';
 import MDI from './MDI';
+import { GRBL } from '../../constants';
 
 const Axes = (props) => {
   const { state, actions } = props;
@@ -21,6 +22,8 @@ const Axes = (props) => {
       />
       <Keypad
         canClick={state.canClick}
+        canJog={state.canJog}
+        canJogContinuously={state.controller.type === GRBL}
         units={state.units}
         axes={state.axes}
         jog={state.jog}

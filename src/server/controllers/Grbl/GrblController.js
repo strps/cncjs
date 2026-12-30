@@ -51,6 +51,8 @@ import { in2mm, mapPositionToUnits, mapValueToUnits } from '../utils/units';
 import GrblRunner from './GrblRunner';
 import {
   GRBL,
+  GRBL_ACTIVE_STATE_IDLE,
+  GRBL_ACTIVE_STATE_JOG,
   GRBL_ACTIVE_STATE_RUN,
   GRBL_ACTIVE_STATE_HOLD,
   GRBL_REALTIME_COMMANDS,
@@ -61,6 +63,9 @@ import {
 
 const log = logger('controller:Grbl');
 const noop = _.noop;
+
+// Continuous jogging: stop when the client does not confirm in time that the button is still held
+const JOG_KEEPALIVE_TIMEOUT = 500; // ms
 
 class GrblController {
     type = GRBL;
@@ -158,6 +163,9 @@ class GrblController {
       // The probe configuration
       config: null,
     };
+
+    // Continuous jogging session: { line, stopping, timer }
+    jogging = null;
 
     // Feeder
     feeder = null;
@@ -634,6 +642,9 @@ class GrblController {
 
         // Feeder
         this.feeder.next();
+
+        // Continuous jogging
+        this.nextJog();
       });
 
       this.runner.on('error', (res) => {
@@ -676,6 +687,9 @@ class GrblController {
           return;
         }
 
+        // Do not send more jog commands after an error, e.g. when the target exceeds the machine travel
+        this.clearJog();
+
         if (error) {
           // Grbl v1.1
           this.emit('serialport:read', `error:${code} (${error.message})`);
@@ -689,6 +703,8 @@ class GrblController {
       });
 
       this.runner.on('alarm', (res) => {
+        this.clearJog();
+
         const code = Number(res.message) || undefined;
         const alarm = _.find(GRBL_ALARMS, { code: code });
 
@@ -1118,7 +1134,96 @@ class GrblController {
       this.actionTime.senderFinishTime = 0;
     }
 
+    // Starts a continuous jog that lasts until `stopJog` is called.
+    //
+    // The motion is sent as short segments, one for each response, which fills the planner buffer.
+    // If the server or the connection fails, the machine stops at the end of the buffered segments.
+    // https://github.com/gnea/grbl/blob/master/doc/markdown/jogging.md
+    // @param {object} options The options object.
+    // @param {object} options.axes The direction of each axis (1 or -1), e.g. { X: 1, Y: -1 }.
+    // @param {number} options.feedrate The feed rate in mm/min.
+    startJog({ axes, feedrate } = {}) {
+      const directions = Object.entries({ ...axes });
+      const isValid = directions.length > 0 &&
+        directions.every(([axis, direction]) => /^[XYZABC]$/.test(axis) && Math.abs(direction) === 1) &&
+        Number.isFinite(feedrate) && feedrate > 0;
+      if (!isValid) {
+        log.error(`Invalid jog parameters: axes=${JSON.stringify(axes)}, feedrate=${feedrate}`);
+        return;
+      }
+
+      const activeState = _.get(this.runner.state, 'status.activeState');
+      const canJog = !this.jogging &&
+        this.workflow.state === WORKFLOW_STATE_IDLE &&
+        !this.feeder.state.hold && this.feeder.size() === 0 &&
+        _.includes([GRBL_ACTIVE_STATE_IDLE, GRBL_ACTIVE_STATE_JOG], activeState);
+      if (!canJog) {
+        return;
+      }
+
+      // The planner must hold enough motion to decelerate from the feed rate: dt > v^2 / (2 * a * (N - 1))
+      const v = feedrate / 60; // mm/s
+      const accelerations = directions
+        .map(([axis]) => Number(_.get(this.runner.settings, ['settings', { X: '$120', Y: '$121', Z: '$122' }[axis]])))
+        .filter(acceleration => acceleration > 0);
+      const plannerBlocks = 15;
+      const dt = _.clamp(v / (2 * Math.min(...accelerations) * (plannerBlocks - 1)), 0.05, 0.25); // seconds
+      const distance = v * dt / Math.sqrt(directions.length);
+      const words = directions.map(([axis, direction]) => `${axis}${(direction * distance).toFixed(4)}`);
+
+      this.jogging = {
+        line: `$J=G91 G21 ${words.join(' ')} F${feedrate}`,
+        stopping: false,
+        timer: null
+      };
+      this.keepJogAlive();
+      this.nextJog();
+    }
+
+    keepJogAlive() {
+      if (!this.jogging || this.jogging.stopping) {
+        return;
+      }
+      clearTimeout(this.jogging.timer);
+      this.jogging.timer = setTimeout(() => {
+        log.warn('Stopped jogging: no keepalive from the client');
+        this.stopJog();
+      }, JOG_KEEPALIVE_TIMEOUT);
+    }
+
+    nextJog() {
+      if (!this.jogging) {
+        return;
+      }
+      if (this.jogging.stopping) {
+        // Grbl may accept the last segment after the jog cancel, so cancel it too
+        this.clearJog();
+        this.write('\x85');
+        return;
+      }
+      this.command('gcode', this.jogging.line);
+    }
+
+    stopJog() {
+      if (this.jogging) {
+        clearTimeout(this.jogging.timer);
+        this.jogging.stopping = true;
+        // Do not block the next jog if the last response is lost
+        this.jogging.timer = setTimeout(() => this.clearJog(), JOG_KEEPALIVE_TIMEOUT);
+      }
+      this.write('\x85');
+    }
+
+    clearJog() {
+      if (this.jogging) {
+        clearTimeout(this.jogging.timer);
+        this.jogging = null;
+      }
+    }
+
     destroy() {
+      this.clearJog();
+
       if (this.queryTimer) {
         clearInterval(this.queryTimer);
         this.queryTimer = null;
@@ -1273,6 +1378,8 @@ class GrblController {
         return;
       }
 
+      this.clearJog();
+
       // Stop status query
       this.ready = false;
 
@@ -1420,6 +1527,11 @@ class GrblController {
           this.command('gcode:start');
         },
         'gcode:start': () => {
+          if (this.jogging) {
+            this.stopJog();
+            this.clearJog();
+          }
+
           this.event.trigger('gcode:start');
 
           this.workflow.start();
@@ -1530,6 +1642,19 @@ class GrblController {
         'jogCancel': () => {
           // https://github.com/gnea/grbl/blob/master/doc/markdown/jogging.md
           this.write('\x85');
+        },
+        // Continuous jogging
+        // @param {object} options The options object. See `startJog`.
+        'jog:start': () => {
+          const [options] = args;
+          this.startJog(options);
+        },
+        // Send it repeatedly while the jog button is held
+        'jog:keepalive': () => {
+          this.keepJogAlive();
+        },
+        'jog:stop': () => {
+          this.stopJog();
         },
         // Feed Overrides
         // @param {number} value The amount of percentage increase or decrease.
@@ -1998,6 +2123,10 @@ class GrblController {
       }
 
       const cmd = data.trim();
+      if (cmd === '!' || cmd === '\x18') {
+        // Do not send more jog commands after a feed hold or a reset
+        this.clearJog();
+      }
       this.actionMask.replyStatusReport = (cmd === '?') || this.actionMask.replyStatusReport;
       this.actionMask.replyParserState = (cmd === '$G') || this.actionMask.replyParserState;
 

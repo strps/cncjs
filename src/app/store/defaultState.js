@@ -73,6 +73,8 @@ const defaultState = {
       axes: ['x', 'y', 'z'],
       jog: {
         keypad: false,
+        mode: 'step',
+        feedrate: 1000, // mm/min
         imperial: {
           step: IMPERIAL_STEPS.indexOf(1), // Defaults to 1 inch
           distances: []

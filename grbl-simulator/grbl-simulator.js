@@ -732,9 +732,13 @@ class GrblSimulator {
      * Cancel active jog motion
      */
     cancelJog() {
+        // Stop at the current position and flush the planner buffer
+        this.machinePosition = { ...this.getCurrentPosition() };
+        this.updateWorkPosition();
         this.resetMotionState();
+        this.#plannerBuffer.queue = [];
+        this.#plannerBuffer.executing = null;
         this.machineState = 'Idle';
-        // In real Grbl, this would flush the planner buffer
     }
 
     /**
@@ -1193,7 +1197,7 @@ class GrblSimulator {
         this.feedRate = parsed.words.F;
 
         // Get the expected start position and end position
-        const startPosition = { ...this.machinePosition };
+        const startPosition = this.getPlannedEndPosition();
         const endPosition = this.calculateMachinePosition(parsed.coords, startPosition);
 
         // Restore parser state immediately (jogging doesn't modify it!)
@@ -1214,6 +1218,9 @@ class GrblSimulator {
         // Apply feed override (10-200%)
         const jogFeedRate = parsed.words.F * (this.feedOverride / 100);
         const motionTime = (distance / jogFeedRate) * 60 * 1000;
+
+        // Grbl enters the Jog state before it responds
+        this.machineState = 'Jog';
 
         this.#plannerBuffer.queue.push({
             endPosition,

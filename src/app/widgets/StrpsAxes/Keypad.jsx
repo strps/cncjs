@@ -13,6 +13,8 @@ import Space from 'app/components/Space';
 import controller from 'app/lib/controller';
 import i18n from 'app/lib/i18n';
 import Fraction from './components/Fraction';
+import JogButton from './JogButton';
+import { JOG_MODE_CONTINUOUS, JOG_MODE_STEP } from './constants';
 import {
   IMPERIAL_UNITS,
   IMPERIAL_STEPS,
@@ -40,6 +42,8 @@ const KeypadSubscriptText = styled(KeypadText)`
 class Keypad extends PureComponent {
     static propTypes = {
       canClick: PropTypes.bool,
+      canJog: PropTypes.bool, // Jog commands are also accepted while jogging
+      canJogContinuously: PropTypes.bool,
       units: PropTypes.oneOf([IMPERIAL_UNITS, METRIC_UNITS]),
       axes: PropTypes.array,
       jog: PropTypes.object,
@@ -128,9 +132,10 @@ class Keypad extends PureComponent {
     }
 
     render() {
-      const { canClick, units, axes, jog, actions } = this.props;
+      const { canClick, canJog, canJogContinuously, units, axes, jog, actions } = this.props;
+      const continuous = canJogContinuously && jog.mode === JOG_MODE_CONTINUOUS;
       const canChangeUnits = canClick;
-      const canChangeStep = canClick;
+      const canChangeStep = canJog;
       const imperialJogDistances = ensureArray(jog.imperial.distances);
       const metricJogDistances = ensureArray(jog.metric.distances);
       const imperialJogSteps = [
@@ -149,10 +154,10 @@ class Keypad extends PureComponent {
         (units === IMPERIAL_UNITS && (jog.imperial.step > 0)) ||
             (units === METRIC_UNITS && (jog.metric.step > 0))
       );
-      const canClickX = canClick && _includes(axes, 'x');
-      const canClickY = canClick && _includes(axes, 'y');
+      const canClickX = canJog && _includes(axes, 'x');
+      const canClickY = canJog && _includes(axes, 'y');
       const canClickXY = canClickX && canClickY;
-      const canClickZ = canClick && _includes(axes, 'z');
+      const canClickZ = canJog && _includes(axes, 'z');
       const highlightX = canClickX && (jog.keypad || jog.axis === 'x');
       const highlightY = canClickY && (jog.keypad || jog.axis === 'y');
       const highlightZ = canClickZ && (jog.keypad || jog.axis === 'z');
@@ -331,84 +336,46 @@ class Keypad extends PureComponent {
           </div>
           <div className={styles.rowSpace}>
             <div className="row no-gutters">
-              <div className="col-xs-3">
+              <div className="col-xs-6">
                 <div className={styles.colSpace}>
-                  <Button
-                    aria-label="Move X negative Y positive"
-                    btnStyle="flat"
-                    compact
-                    className={styles.btnKeypad}
-                    onClick={() => {
-                      const distance = actions.getJogDistance();
-                      actions.jog({ X: -distance, Y: distance });
-                    }}
-                    disabled={!canClickXY}
-                    title={i18n._('Move X- Y+')}
-                  >
-                    <i aria-hidden="true" className={cx('fa', 'fa-arrow-circle-up', styles['rotate--45deg'])} style={{ fontSize: 16 }} />
-                  </Button>
+                  <div className="btn-group btn-group-sm btn-group-justified" role="group" aria-label="Jog mode">
+                    {[
+                      { mode: JOG_MODE_STEP, label: i18n._('Step') },
+                      { mode: JOG_MODE_CONTINUOUS, label: i18n._('Continuous') }
+                    ].map(({ mode, label }) => {
+                      const active = continuous === (mode === JOG_MODE_CONTINUOUS);
+
+                      return (
+                        <div key={mode} className="btn-group btn-group-sm" role="group">
+                          <button
+                            type="button"
+                            aria-pressed={active}
+                            className={cx('btn', 'btn-default', { 'btn-select': active })}
+                            disabled={!canJogContinuously}
+                            onClick={() => actions.selectJogMode(mode)}
+                          >
+                            {label}
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
-              <div className="col-xs-3">
+              <div className="col-xs-6">
                 <div className={styles.colSpace}>
-                  <Button
-                    aria-label="Move Y positive"
-                    btnStyle="flat"
-                    compact
-                    className={cx(
-                      styles.btnKeypad,
-                      { [styles.highlight]: highlightY }
-                    )}
-                    onClick={() => {
-                      const distance = actions.getJogDistance();
-                      actions.jog({ Y: distance });
-                    }}
-                    disabled={!canClickY}
-                    title={i18n._('Move Y+')}
-                  >
-                    <KeypadText>Y</KeypadText>
-                    <KeypadDirectionText>+</KeypadDirectionText>
-                  </Button>
-                </div>
-              </div>
-              <div className="col-xs-3">
-                <div className={styles.colSpace}>
-                  <Button
-                    aria-label="Move X positive Y positive"
-                    btnStyle="flat"
-                    compact
-                    className={styles.btnKeypad}
-                    onClick={() => {
-                      const distance = actions.getJogDistance();
-                      actions.jog({ X: distance, Y: distance });
-                    }}
-                    disabled={!canClickXY}
-                    title={i18n._('Move X+ Y+')}
-                  >
-                    <i aria-hidden="true" className={cx('fa', 'fa-arrow-circle-up', styles['rotate-45deg'])} style={{ fontSize: 16 }} />
-                  </Button>
-                </div>
-              </div>
-              <div className="col-xs-3">
-                <div className={styles.colSpace}>
-                  <Button
-                    aria-label="Move Z positive"
-                    btnStyle="flat"
-                    compact
-                    className={cx(
-                      styles.btnKeypad,
-                      { [styles.highlight]: highlightZ }
-                    )}
-                    onClick={() => {
-                      const distance = actions.getJogDistance();
-                      actions.jog({ Z: distance });
-                    }}
-                    disabled={!canClickZ}
-                    title={i18n._('Move Z+')}
-                  >
-                    <KeypadText>Z</KeypadText>
-                    <KeypadDirectionText>+</KeypadDirectionText>
-                  </Button>
+                  <div className="input-group input-group-sm">
+                    <input
+                      type="number"
+                      aria-label="Jog feed rate"
+                      className="form-control"
+                      title={i18n._('Feed Rate')}
+                      min={1}
+                      value={jog.feedrate}
+                      onChange={(event) => actions.changeJogFeedrate(event.target.value)}
+                    />
+                    <span className="input-group-addon">{i18n._('mm/min')}</span>
+                  </div>
                 </div>
               </div>
             </div>
@@ -417,24 +384,93 @@ class Keypad extends PureComponent {
             <div className="row no-gutters">
               <div className="col-xs-3">
                 <div className={styles.colSpace}>
-                  <Button
+                  <JogButton
+                    aria-label="Move X negative Y positive"
+                    className={styles.btnKeypad}
+                    axes={{ X: -1, Y: 1 }}
+                    continuous={continuous}
+                    actions={actions}
+                    disabled={!canClickXY}
+                    title={i18n._('Move X- Y+')}
+                  >
+                    <i aria-hidden="true" className={cx('fa', 'fa-arrow-circle-up', styles['rotate--45deg'])} style={{ fontSize: 16 }} />
+                  </JogButton>
+                </div>
+              </div>
+              <div className="col-xs-3">
+                <div className={styles.colSpace}>
+                  <JogButton
+                    aria-label="Move Y positive"
+                    className={cx(
+                      styles.btnKeypad,
+                      { [styles.highlight]: highlightY }
+                    )}
+                    axes={{ Y: 1 }}
+                    continuous={continuous}
+                    actions={actions}
+                    disabled={!canClickY}
+                    title={i18n._('Move Y+')}
+                  >
+                    <KeypadText>Y</KeypadText>
+                    <KeypadDirectionText>+</KeypadDirectionText>
+                  </JogButton>
+                </div>
+              </div>
+              <div className="col-xs-3">
+                <div className={styles.colSpace}>
+                  <JogButton
+                    aria-label="Move X positive Y positive"
+                    className={styles.btnKeypad}
+                    axes={{ X: 1, Y: 1 }}
+                    continuous={continuous}
+                    actions={actions}
+                    disabled={!canClickXY}
+                    title={i18n._('Move X+ Y+')}
+                  >
+                    <i aria-hidden="true" className={cx('fa', 'fa-arrow-circle-up', styles['rotate-45deg'])} style={{ fontSize: 16 }} />
+                  </JogButton>
+                </div>
+              </div>
+              <div className="col-xs-3">
+                <div className={styles.colSpace}>
+                  <JogButton
+                    aria-label="Move Z positive"
+                    className={cx(
+                      styles.btnKeypad,
+                      { [styles.highlight]: highlightZ }
+                    )}
+                    axes={{ Z: 1 }}
+                    continuous={continuous}
+                    actions={actions}
+                    disabled={!canClickZ}
+                    title={i18n._('Move Z+')}
+                  >
+                    <KeypadText>Z</KeypadText>
+                    <KeypadDirectionText>+</KeypadDirectionText>
+                  </JogButton>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div className={styles.rowSpace}>
+            <div className="row no-gutters">
+              <div className="col-xs-3">
+                <div className={styles.colSpace}>
+                  <JogButton
                     aria-label="Move X negative"
-                    btnStyle="flat"
-                    compact
                     className={cx(
                       styles.btnKeypad,
                       { [styles.highlight]: highlightX }
                     )}
-                    onClick={() => {
-                      const distance = actions.getJogDistance();
-                      actions.jog({ X: -distance });
-                    }}
+                    axes={{ X: -1 }}
+                    continuous={continuous}
+                    actions={actions}
                     disabled={!canClickX}
                     title={i18n._('Move X-')}
                   >
                     <KeypadText>X</KeypadText>
                     <KeypadDirectionText>-</KeypadDirectionText>
-                  </Button>
+                  </JogButton>
                 </div>
               </div>
               <div className="col-xs-3">
@@ -444,7 +480,7 @@ class Keypad extends PureComponent {
                     compact
                     className={styles.btnKeypad}
                     onClick={() => actions.move({ X: 0, Y: 0 })}
-                    disabled={!canClickXY}
+                    disabled={!canClick || !canClickXY}
                     title={i18n._('Move To XY Zero (G0 X0 Y0)')}
                   >
                     <KeypadText>X</KeypadText>
@@ -456,24 +492,21 @@ class Keypad extends PureComponent {
               </div>
               <div className="col-xs-3">
                 <div className={styles.colSpace}>
-                  <Button
+                  <JogButton
                     aria-label="Move X positive"
-                    btnStyle="flat"
-                    compact
                     className={cx(
                       styles.btnKeypad,
                       { [styles.highlight]: highlightX }
                     )}
-                    onClick={() => {
-                      const distance = actions.getJogDistance();
-                      actions.jog({ X: distance });
-                    }}
+                    axes={{ X: 1 }}
+                    continuous={continuous}
+                    actions={actions}
                     disabled={!canClickX}
                     title={i18n._('Move X+')}
                   >
                     <KeypadText>X</KeypadText>
                     <KeypadDirectionText>+</KeypadDirectionText>
-                  </Button>
+                  </JogButton>
                 </div>
               </div>
               <div className="col-xs-3">
@@ -483,7 +516,7 @@ class Keypad extends PureComponent {
                     compact
                     className={styles.btnKeypad}
                     onClick={() => actions.move({ Z: 0 })}
-                    disabled={!canClickZ}
+                    disabled={!canClick || !canClickZ}
                     title={i18n._('Move To Z Zero (G0 Z0)')}
                   >
                     <KeypadText>Z</KeypadText>
@@ -497,82 +530,70 @@ class Keypad extends PureComponent {
             <div className="row no-gutters">
               <div className="col-xs-3">
                 <div className={styles.colSpace}>
-                  <Button
+                  <JogButton
                     aria-label="Move X negative Y negative"
-                    btnStyle="flat"
-                    compact
                     className={styles.btnKeypad}
-                    onClick={() => {
-                      const distance = actions.getJogDistance();
-                      actions.jog({ X: -distance, Y: -distance });
-                    }}
+                    axes={{ X: -1, Y: -1 }}
+                    continuous={continuous}
+                    actions={actions}
                     disabled={!canClickXY}
                     title={i18n._('Move X- Y-')}
                   >
                     <i aria-hidden="true" className={cx('fa', 'fa-arrow-circle-down', styles['rotate-45deg'])} style={{ fontSize: 16 }} />
-                  </Button>
+                  </JogButton>
                 </div>
               </div>
               <div className="col-xs-3">
                 <div className={styles.colSpace}>
-                  <Button
+                  <JogButton
                     aria-label="Move Y negative"
-                    btnStyle="flat"
-                    compact
                     className={cx(
                       styles.btnKeypad,
                       { [styles.highlight]: highlightY }
                     )}
-                    onClick={() => {
-                      const distance = actions.getJogDistance();
-                      actions.jog({ Y: -distance });
-                    }}
+                    axes={{ Y: -1 }}
+                    continuous={continuous}
+                    actions={actions}
                     disabled={!canClickY}
                     title={i18n._('Move Y-')}
                   >
                     <KeypadText>Y</KeypadText>
                     <KeypadDirectionText>-</KeypadDirectionText>
-                  </Button>
+                  </JogButton>
                 </div>
               </div>
               <div className="col-xs-3">
                 <div className={styles.colSpace}>
-                  <Button
+                  <JogButton
                     aria-label="Move X positive Y negative"
-                    btnStyle="flat"
-                    compact
                     className={styles.btnKeypad}
-                    onClick={() => {
-                      const distance = actions.getJogDistance();
-                      actions.jog({ X: distance, Y: -distance });
-                    }}
+                    axes={{ X: 1, Y: -1 }}
+                    continuous={continuous}
+                    actions={actions}
                     disabled={!canClickXY}
                     title={i18n._('Move X+ Y-')}
                   >
                     <i aria-hidden="true" className={cx('fa', 'fa-arrow-circle-down', styles['rotate--45deg'])} style={{ fontSize: 16 }} />
-                  </Button>
+                  </JogButton>
                 </div>
               </div>
               <div className="col-xs-3">
                 <div className={styles.colSpace}>
-                  <Button
+                  <JogButton
                     aria-label="Move Z negative"
-                    btnStyle="flat"
-                    compact
                     className={cx(
                       styles.btnKeypad,
                       { [styles.highlight]: highlightZ }
                     )}
-                    onClick={() => {
-                      const distance = actions.getJogDistance();
-                      actions.jog({ Z: -distance });
-                    }}
+                    axes={{ Z: -1 }}
+                    continuous={continuous}
+                    actions={actions}
                     disabled={!canClickZ}
                     title={i18n._('Move Z-')}
                   >
                     <KeypadText>Z</KeypadText>
                     <KeypadDirectionText>-</KeypadDirectionText>
-                  </Button>
+                  </JogButton>
                 </div>
               </div>
             </div>

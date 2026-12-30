@@ -186,6 +186,8 @@ const test = base.extend({
         releaseAttach: () => server.request('releaseAttach'),
         sendStaleAttachAck: () => server.request('sendStaleAttachAck'),
         stats: () => server.request('stats'),
+        startGrbl: () => server.request('startGrbl'),
+        written: () => server.request('written'),
         screenshot: async (name, clientPage = page) => {
           const label = String(name).replace(/\.png$/i, '').replace(/[^a-z0-9_-]+/gi, '-');
           const file = testInfo.outputPath(`${++screenshotNumber}-${label || 'screenshot'}.png`);

@@ -13,7 +13,7 @@ import combokeys from 'app/lib/combokeys';
 import controller from 'app/lib/controller';
 import { preventDefault } from 'app/lib/dom-events';
 import i18n from 'app/lib/i18n';
-import { in2mm, mapPositionToUnits } from 'app/lib/units';
+import { in2mm, mapPositionToUnits, mm2in } from 'app/lib/units';
 import { limit } from 'app/lib/normalize-range';
 import WidgetConfig from 'app/widgets/WidgetConfig';
 import Axes from './Axes';
@@ -29,6 +29,7 @@ import {
   // Grbl
   GRBL,
   GRBL_ACTIVE_STATE_IDLE,
+  GRBL_ACTIVE_STATE_JOG,
   GRBL_ACTIVE_STATE_RUN,
   // Marlin
   MARLIN,
@@ -48,9 +49,14 @@ import {
 import {
   MODAL_NONE,
   MODAL_SETTINGS,
-  DEFAULT_AXES
+  DEFAULT_AXES,
+  DEFAULT_JOG_FEEDRATE,
+  JOG_MODE_STEP
 } from './constants';
 import styles from './index.styl';
+
+// The server stops a continuous jog when it does not get a keepalive for 500 ms
+const JOG_KEEPALIVE_INTERVAL = 100;
 
 class StrpsAxesWidget extends PureComponent {
     static propTypes = {
@@ -194,9 +200,43 @@ class StrpsAxesWidget extends PureComponent {
       },
       jog: (params = {}) => {
         const s = map(params, (value, letter) => ('' + letter.toUpperCase() + value)).join(' ');
+        if (this.state.controller.type === GRBL) {
+          const { units } = this.state;
+          const feedrate = this.getJogFeedrate();
+          this.sendJogCommand(s, (units === IMPERIAL_UNITS) ? mm2in(feedrate) : feedrate);
+          return;
+        }
         controller.command('gcode', 'G91'); // relative
         controller.command('gcode', 'G0 ' + s);
         controller.command('gcode', 'G90'); // absolute
+      },
+      startJog: (axes) => {
+        clearInterval(this.jogTimer);
+        controller.command('jog:start', { axes, feedrate: this.getJogFeedrate() });
+        this.jogTimer = setInterval(() => {
+          controller.command('jog:keepalive');
+        }, JOG_KEEPALIVE_INTERVAL);
+      },
+      stopJog: () => {
+        clearInterval(this.jogTimer);
+        this.jogTimer = null;
+        controller.command('jog:stop');
+      },
+      selectJogMode: (mode) => {
+        this.setState(state => ({
+          jog: {
+            ...state.jog,
+            mode: mode
+          }
+        }));
+      },
+      changeJogFeedrate: (value) => {
+        this.setState(state => ({
+          jog: {
+            ...state.jog,
+            feedrate: value
+          }
+        }));
       },
       move: (params = {}) => {
         const s = map(params, (value, letter) => ('' + letter.toUpperCase() + value)).join(' ');
@@ -398,7 +438,7 @@ class StrpsAxesWidget extends PureComponent {
           // Clear accumulated result
           this.shuttleControl.clear();
 
-          if (jog.axis) {
+          if (jog.axis && this.state.controller.type !== GRBL) {
             controller.command('gcode', 'G90');
           }
           return;
@@ -603,6 +643,23 @@ class StrpsAxesWidget extends PureComponent {
 
     shuttleControl = null;
 
+    jogTimer = null;
+
+    // The feed rate in mm/min
+    getJogFeedrate() {
+      const feedrate = Number(this.state.jog.feedrate);
+      return feedrate > 0 ? feedrate : DEFAULT_JOG_FEEDRATE;
+    }
+
+    // Grbl and FluidNC jog without a change to the G-code modes, and the jog can be canceled
+    // https://github.com/gnea/grbl/blob/master/doc/markdown/jogging.md
+    // @param {string} words The axis words, in the current units.
+    // @param {number} feedrate The feed rate, in the current units per minute.
+    sendJogCommand(words, feedrate) {
+      const units = (this.state.units === IMPERIAL_UNITS) ? 'G20' : 'G21';
+      controller.command('gcode', `$J=G91 ${units} ${words} F${Number(feedrate.toFixed(3))}`);
+    }
+
     fetchMDICommands = async () => {
       try {
         let res;
@@ -642,6 +699,10 @@ class StrpsAxesWidget extends PureComponent {
       this.config.set('minimized', minimized);
       this.config.set('axes', axes);
       this.config.set('jog.keypad', jog.keypad);
+      this.config.set('jog.mode', jog.mode);
+      if (Number(jog.feedrate) > 0) {
+        this.config.set('jog.feedrate', Number(jog.feedrate));
+      }
       if (units === IMPERIAL_UNITS) {
         this.config.set('jog.imperial.step', Number(jog.imperial.step) || 0);
       }
@@ -690,6 +751,8 @@ class StrpsAxesWidget extends PureComponent {
         jog: {
           axis: '', // Defaults to empty
           keypad: this.config.get('jog.keypad'),
+          mode: this.config.get('jog.mode', JOG_MODE_STEP),
+          feedrate: this.config.get('jog.feedrate', DEFAULT_JOG_FEEDRATE),
           imperial: {
             step: this.config.get('jog.imperial.step'),
             distances: ensureArray(this.config.get('jog.imperial.distances', []))
@@ -732,6 +795,11 @@ class StrpsAxesWidget extends PureComponent {
         feedrate = feedrate.toFixed(3) * 1;
         relativeDistance = relativeDistance.toFixed(4) * 1;
 
+        if (this.state.controller.type === GRBL) {
+          this.sendJogCommand(axis + relativeDistance, feedrate);
+          return;
+        }
+
         controller.command('gcode', 'G91'); // relative
         controller.command('gcode', 'G1 F' + feedrate + ' ' + axis + relativeDistance);
         controller.command('gcode', 'G90'); // absolute
@@ -746,6 +814,14 @@ class StrpsAxesWidget extends PureComponent {
 
       this.shuttleControl.removeAllListeners('flush');
       this.shuttleControl = null;
+    }
+
+    // Grbl accepts jog commands in the Jog state, but no other motion commands
+    canJog() {
+      const { port, workflow, controller: { type, state } } = this.state;
+      const isJogging = port && workflow.state !== WORKFLOW_STATE_RUNNING &&
+        type === GRBL && get(state, 'status.activeState') === GRBL_ACTIVE_STATE_JOG;
+      return !!isJogging || this.canClick();
     }
 
     canClick() {
@@ -811,6 +887,7 @@ class StrpsAxesWidget extends PureComponent {
         ...this.state,
         // Determine if the motion button is clickable
         canClick: this.canClick(),
+        canJog: this.canJog(),
         // Output machine position with the display units
         machinePosition: mapValues(machinePosition, (pos, axis) => {
           return String(mapPositionToUnits(pos, units));

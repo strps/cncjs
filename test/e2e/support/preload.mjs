@@ -7,6 +7,45 @@ const require = createRequire(import.meta.url);
 const PORT = '/virtual/cncjs-e2e';
 SerialPortMock.binding.createPort(PORT, { manufacturer: 'CNCjs E2E' });
 
+// A minimal Grbl device: it answers each line, and reports the Jog state until the jog cancel
+let grblPort;
+let grblState = null;
+const written = [];
+const JOG_CANCEL = '\x85';
+
+class GrblPortMock extends SerialPortMock {
+  constructor(...args) {
+    super(...args);
+    grblPort = this;
+  }
+
+  write(data, ...args) {
+    if (grblState) {
+      const text = String(data);
+      if (text === '?') {
+        this.reply(`<${grblState}|MPos:0.000,0.000,0.000|FS:0,0>`);
+      } else {
+        written.push(text);
+        if (text === JOG_CANCEL) {
+          grblState = 'Idle';
+        } else if (text.startsWith('$J=')) {
+          grblState = 'Jog';
+          setTimeout(() => this.reply('ok'), 50); // the planner takes a segment
+        } else if (text.endsWith('\n')) {
+          this.reply(text === '$G\n' ? '[GC:G0 G54 G17 G21 G90 G94 M5 M9 T0 F0 S0]\r\nok' : 'ok');
+        }
+      }
+    }
+    return super.write(data, ...args);
+  }
+
+  reply(line) {
+    if (this.isOpen) {
+      this.port.emitData(`${line}\r\n`);
+    }
+  }
+}
+
 const counts = { open: 0, attach: 0, write: 0 };
 let transportBlocked = false;
 let primaryTransportBlocked = false;
@@ -82,7 +121,7 @@ let socketIO;
 Module._load = function (request, parent, isMain) {
   if (request === 'serialport') {
     // The real native binding is never loaded or asked to enumerate devices.
-    return { SerialPort: SerialPortMock };
+    return { SerialPort: GrblPortMock };
   }
   const loaded = originalLoad.call(this, request, parent, isMain);
   if (request === 'socket.io') {
@@ -153,6 +192,12 @@ async function control(command) {
       current.socket.packet({ type: 3, id: stale.id, data: ['Stale attach failed'] });
       return stale.id;
     }
+    case 'startGrbl':
+      grblState = 'Idle';
+      grblPort.reply('Grbl 1.1h [\'$\' for help]');
+      return;
+    case 'written':
+      return written.splice(0);
     case 'stats':
       return { ...counts, queuedAttaches: queuedAttaches.length };
     default:
