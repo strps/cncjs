@@ -135,6 +135,13 @@ class WidgetManager extends PureComponent {
         disabled: false
       },
       {
+        id: 'strps-spindle',
+        caption: i18n._('Strps Spindle Widget'),
+        details: i18n._('This widget provides the spindle control.'),
+        visible: true,
+        disabled: false
+      },
+      {
         id: 'custom',
         caption: i18n._('Custom Widget'),
         details: i18n._('This widget gives you a communication interface for creating your own widget.'),

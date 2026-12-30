@@ -13,6 +13,8 @@ let grblState = null;
 const written = [];
 const position = { X: 0, Y: 0, Z: 0 };
 const JOG_CANCEL = '\x85';
+const spindle = { mode: 'M5', speed: 0, coolant: ['M9'], override: 100 };
+const SPINDLE_OVERRIDES = { '\x99': 0, '\x9a': 10, '\x9b': -10, '\x9c': 1, '\x9d': -1 };
 
 class GrblPortMock extends SerialPortMock {
   constructor(...args) {
@@ -24,7 +26,7 @@ class GrblPortMock extends SerialPortMock {
     if (grblState) {
       const text = String(data);
       if (text === '?') {
-        this.reply(`<${grblState}|MPos:${Object.values(position).map(n => n.toFixed(3)).join(',')}|FS:0,0>`);
+        this.reply(`<${grblState}|MPos:${Object.values(position).map(n => n.toFixed(3)).join(',')}|FS:0,${spindle.mode === 'M5' ? 0 : spindle.speed}|Ov:100,100,${spindle.override}>`);
       } else {
         written.push(text);
         if (text === JOG_CANCEL) {
@@ -35,8 +37,24 @@ class GrblPortMock extends SerialPortMock {
             position[axis] += Number(distance);
           }
           setTimeout(() => this.reply('ok'), 50); // the planner takes a segment
+        } else if (text in SPINDLE_OVERRIDES) {
+          const change = SPINDLE_OVERRIDES[text];
+          spindle.override = change === 0 ? 100 : spindle.override + change;
+        } else if (text === '$G\n') {
+          const { mode, coolant, speed } = spindle;
+          this.reply(`[GC:G0 G54 G17 G21 G90 G94 ${mode} ${coolant.join(' ')} T0 F0 S${speed}]\r\nok`);
+        } else if (text === '$$\n') {
+          this.reply('$30=18000\r\nok'); // the maximum spindle speed
         } else if (text.endsWith('\n')) {
-          this.reply(text === '$G\n' ? '[GC:G0 G54 G17 G21 G90 G94 M5 M9 T0 F0 S0]\r\nok' : 'ok');
+          spindle.mode = text.match(/M[345]/)?.[0] ?? spindle.mode;
+          spindle.speed = Number(text.match(/S(\d+)/)?.[1] ?? spindle.speed);
+          const coolant = text.match(/M[789]/)?.[0];
+          if (coolant === 'M9') {
+            spindle.coolant = ['M9'];
+          } else if (coolant) {
+            spindle.coolant = [...new Set([...spindle.coolant, coolant])].filter(code => code !== 'M9').sort();
+          }
+          this.reply('ok');
         }
       }
     }

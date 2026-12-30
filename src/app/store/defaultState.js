@@ -208,6 +208,11 @@ const defaultState = {
       minimized: false,
       speed: 1000
     },
+    'strps-spindle': {
+      minimized: false,
+      layout: 'gauge', // gauge|slider|compact
+      speed: 1000
+    },
     tinyg: {
       minimized: false,
       panel: {

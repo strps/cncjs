@@ -35,9 +35,9 @@ const CHARACTERS = {
 const toPath = (character) => (CHARACTERS[character] || '').split('').map(name => SEGMENTS[name]).join('');
 
 // Draws a number with seven-segment digits, in the current text color.
-const SegmentDisplay = ({ value, className }) => {
-  const [integer, fraction = ''] = String(value).split('.');
-  const characters = `${integer.padStart(4)}.${fraction}`.split('');
+const SegmentDisplay = ({ value, digits = 4, className }) => {
+  const [integer, fraction] = String(value).split('.');
+  const characters = (integer.padStart(digits) + (fraction === undefined ? '' : `.${fraction}`)).split('');
   let width = 0;
   const glyphs = characters.map((character, index) => {
     const x = width;
@@ -74,6 +74,7 @@ SegmentDisplay.propTypes = {
     PropTypes.number,
     PropTypes.string
   ]),
+  digits: PropTypes.number, // The minimum number of characters before the decimal point
   className: PropTypes.string
 };
 
