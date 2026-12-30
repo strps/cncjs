@@ -100,12 +100,14 @@ const normalizeState = (state) => {
   //
   // Remember configured axes (#416)
   //
-  const configuredAxes = ensureArray(get(cnc.state, 'widgets.axes.axes'));
-  const defaultAxes = ensureArray(get(defaultState, 'widgets.axes.axes'));
-  if (configuredAxes.length > 0) {
-    set(state, 'widgets.axes.axes', configuredAxes);
-  } else {
-    set(state, 'widgets.axes.axes', defaultAxes);
+  for (const widgetId of ['axes', 'strps-axes']) {
+    const configuredAxes = ensureArray(get(cnc.state, `widgets.${widgetId}.axes`));
+    const defaultAxes = ensureArray(get(defaultState, `widgets.${widgetId}.axes`));
+    if (configuredAxes.length > 0) {
+      set(state, `widgets.${widgetId}.axes`, configuredAxes);
+    } else {
+      set(state, `widgets.${widgetId}.axes`, defaultAxes);
+    }
   }
 
   // Normalize saved Console colors, including forked widgets.

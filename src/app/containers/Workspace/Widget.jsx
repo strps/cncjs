@@ -12,6 +12,7 @@ import MarlinWidget from 'app/widgets/Marlin';
 import ProbeWidget from 'app/widgets/Probe';
 import SmoothieWidget from 'app/widgets/Smoothie';
 import SpindleWidget from 'app/widgets/Spindle';
+import StrpsAxesWidget from 'app/widgets/StrpsAxes';
 import CustomWidget from 'app/widgets/Custom';
 import TinyGWidget from 'app/widgets/TinyG';
 import ToolWidget from 'app/widgets/Tool';
@@ -32,6 +33,7 @@ const getWidgetByName = (name) => {
     'probe': ProbeWidget,
     'smoothie': SmoothieWidget,
     'spindle': SpindleWidget,
+    'strps-axes': StrpsAxesWidget,
     'custom': CustomWidget,
     'tinyg': TinyGWidget,
     'tool': ToolWidget,

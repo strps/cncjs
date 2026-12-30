@@ -79,6 +79,13 @@ class WidgetManager extends PureComponent {
         disabled: false
       },
       {
+        id: 'strps-axes',
+        caption: i18n._('Strps Axes Widget'),
+        details: i18n._('This widget shows the XYZ position. It includes jog controls, homing, and axis zeroing.'),
+        visible: true,
+        disabled: false
+      },
+      {
         id: 'gcode',
         caption: i18n._('G-code Widget'),
         details: i18n._('This widget shows the current status of G-code commands.'),

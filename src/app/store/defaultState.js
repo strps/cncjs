@@ -68,6 +68,30 @@ const defaultState = {
         overshoot: 1
       }
     },
+    'strps-axes': {
+      minimized: false,
+      axes: ['x', 'y', 'z'],
+      jog: {
+        keypad: false,
+        imperial: {
+          step: IMPERIAL_STEPS.indexOf(1), // Defaults to 1 inch
+          distances: []
+        },
+        metric: {
+          step: METRIC_STEPS.indexOf(1), // Defaults to 1 mm
+          distances: []
+        }
+      },
+      mdi: {
+        disabled: false
+      },
+      shuttle: {
+        feedrateMin: 500,
+        feedrateMax: 2000,
+        hertz: 10,
+        overshoot: 1
+      }
+    },
     connection: {
       minimized: false,
       controller: {

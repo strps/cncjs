@@ -101,3 +101,14 @@ test('keeps a saved disabled setting for the Custom widget', async () => {
 
   expect(store.get('widgets.custom.disabled')).toBe(true);
 });
+
+test('keeps the configured axes of each axes widget', async () => {
+  localStorage.getItem.mockReturnValue(JSON.stringify({
+    state: { widgets: { 'strps-axes': { axes: ['x'] } } }
+  }));
+
+  const store = await loadStore();
+
+  expect(store.get('widgets.strps-axes.axes')).toEqual(['x']);
+  expect(store.get('widgets.axes.axes')).toEqual(['x', 'y', 'z']);
+});
