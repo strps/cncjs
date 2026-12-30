@@ -28,6 +28,7 @@ import UserAccounts from './UserAccounts';
 import Controller from './Controller';
 import Commands from './Commands';
 import Events from './Events';
+import Notifier from './Notifier';
 import About from './About';
 import styles from './index.styl';
 
@@ -82,6 +83,12 @@ class Settings extends PureComponent {
         path: 'events',
         title: i18n._('Events'),
         component: (props) => <Events {...props} />
+      },
+      {
+        id: 'notifier',
+        path: 'notifier',
+        title: i18n._('Notifier'),
+        component: (props) => <Notifier {...props} />
       },
       {
         id: 'about',
@@ -1041,6 +1048,60 @@ class Settings extends PureComponent {
           });
         }
       },
+      // Notifier
+      notifier: {
+        load: () => {
+          this.setNotifierState({ api: { err: false, fetching: true } });
+
+          api.notifier.get()
+            .then((res) => {
+              const { enabled, events, types, channels } = res.body;
+              this.setNotifierState({ api: { err: false, fetching: false }, enabled, events, types, channels });
+            })
+            .catch((res) => {
+              this.setNotifierState({ api: { err: true, fetching: false } });
+            });
+        },
+        setEnabled: (enabled) => {
+          api.notifier.set({ enabled })
+            .then((res) => {
+              this.setNotifierState({ enabled });
+            })
+            .catch((res) => {
+              this.actions.notifier.load(); // Show the saved value
+            });
+        },
+        createChannel: (options) => {
+          this.saveNotifierChannel(api.notifier.createChannel(options));
+        },
+        updateChannel: (id, options) => {
+          this.saveNotifierChannel(api.notifier.updateChannel(id, options));
+        },
+        deleteChannel: (id) => {
+          this.saveNotifierChannel(api.notifier.deleteChannel(id));
+        },
+        testChannel: (id) => {
+          const setResult = (result) => {
+            this.setNotifierState({ tests: { ...this.state.notifier.tests, [id]: result } });
+          };
+
+          setResult({ sending: true });
+
+          api.notifier.testChannel(id)
+            .then((res) => setResult({}))
+            .catch((res) => setResult({ err: _get(res, 'body.msg') || i18n._('An unexpected error has occurred.') }));
+        },
+        openModal: (name = '', params = {}) => {
+          this.setNotifierState({ modal: { name, params } });
+        },
+        closeModal: () => {
+          this.setNotifierState({ modal: { name: '', params: {} } });
+        },
+        updateModalParams: (params = {}) => {
+          const { modal } = this.state.notifier;
+          this.setNotifierState({ modal: { ...modal, params: { ...modal.params, ...params } } });
+        }
+      },
       // About
       about: {
         checkLatestVersion: () => {
@@ -1086,6 +1147,31 @@ class Settings extends PureComponent {
 
     componentWillUnmount() {
       this.mounted = false;
+    }
+
+    setNotifierState(nextState) {
+      this.setState({
+        notifier: {
+          ...this.state.notifier,
+          ...nextState
+        }
+      });
+    }
+
+    saveNotifierChannel(request) {
+      const actions = this.actions.notifier;
+
+      request
+        .then((res) => {
+          this.setNotifierState({ tests: {} }); // The results are for the previous settings
+          actions.closeModal();
+          actions.load();
+        })
+        .catch((res) => {
+          actions.updateModalParams({
+            alertMessage: _get(res, 'body.msg') || i18n._('An unexpected error has occurred.')
+          });
+        });
     }
 
     getInitialState() {
@@ -1187,6 +1273,23 @@ class Settings extends PureComponent {
             totalRecords: 0
           },
           records: [],
+          modal: {
+            name: '',
+            params: {
+            }
+          }
+        },
+        // Notifier
+        notifier: {
+          api: {
+            err: false,
+            fetching: false
+          },
+          enabled: true,
+          events: [],
+          types: [],
+          channels: [],
+          tests: {}, // The result of the last test message for each channel
           modal: {
             name: '',
             params: {

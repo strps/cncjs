@@ -6,6 +6,8 @@ import ioClient from 'socket.io-client';
 import AppController from '../../../../app/lib/controller/Controller';
 import GrblController from '../../../controllers/Grbl/GrblController';
 import store from '../../../store';
+import config from '../../configstore';
+import notifier from '../../notifier';
 import CNCEngine from '../CNCEngine';
 
 jest.mock('serialport', () => {
@@ -560,4 +562,21 @@ test('does not reopen a serial port lost while the app transport is disconnected
   } finally {
     serialOpen.mockRestore();
   }
+});
+
+test('a configuration change does not send the configuration to clients', async () => {
+  const [, onChange] = config.on.mock.calls.filter(([event]) => event === 'change').pop();
+  const received = new Promise(resolve => {
+    client.once('config:change', (...args) => resolve(args));
+  });
+  onChange({ secret: 'top-secret' });
+  expect(await received).toEqual([]);
+});
+
+test('the notifier watches a port that opens', async () => {
+  trackControllers('Grbl', GrblController);
+  const watch = jest.spyOn(notifier, 'watch');
+  await requestOpen();
+  expect(watch.mock.calls).toEqual([[PORT, controllers[0].controller]]);
+  watch.mockRestore();
 });
