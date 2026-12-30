@@ -28,11 +28,14 @@ class Machine {
     this.alarmed = false;
     this.alarmedDuringJob = false;
     this.pauseNotified = false;
+    this.errorLine = null;
+    this.pausedByError = false;
   }
 
   // Event: serialport:read
   onRead(line) {
     const text = String(line).trim();
+    this.errorLine = /^error:/i.test(text) ? text : null;
     if (ALARM_LINE.test(text)) {
       this.alarm(text);
     }
@@ -71,23 +74,34 @@ class Machine {
       this.alarmedDuringJob = false;
     }
 
-    if (next === 'paused') {
+    if (next === 'paused' && this.errorLine) {
+      // CNCjs pauses immediately after it reports the error line. Do not use the hold reason:
+      // if the sender is already on hold for "%wait", CNCjs does not replace the reason.
+      this.pausedByError = true;
+      this.pauseNotified = true;
+      this.notify(`⚠️ Job paused: error\n${this.errorLine}\n${this.job()}`);
+    } else if (next === 'paused') {
       this.checkPause();
     } else {
       this.pauseNotified = false;
     }
 
     if (prev !== 'idle' && next === 'idle') {
-      const finished = this.sender.finishTime > 0 && !this.alarmedDuringJob;
+      const finished = this.sender.finishTime > 0 && !this.alarmedDuringJob && !this.pausedByError;
       this.notify(finished
         ? `✅ Job finished\n${this.sender.name}\nTime: ${formatDuration(this.sender.finishTime - this.sender.startTime)}`
-        : `⏹ Job stopped before it finished\n${this.sender.name}`);
+        : `⏹ Job stopped\n${this.sender.name}`);
+    }
+
+    if (next !== 'paused') {
+      this.pausedByError = false;
     }
   }
 
   // Event: sender:status
   onSenderStatus(status) {
     this.sender = status;
+    this.errorLine = null;
     this.checkPause();
   }
 
@@ -100,6 +114,10 @@ class Machine {
     }
 
     const { err, data, msg } = holdReason;
+    if (data === '%wait') {
+      return;
+    }
+
     const title = err ? '⚠️ Job paused: error' : `⏸ Job paused: ${PAUSE_REASONS[data] ?? data}`;
     this.pauseNotified = true;
     this.notify([title, msg, this.job()].filter(Boolean).join('\n'));

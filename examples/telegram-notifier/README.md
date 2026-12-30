@@ -12,7 +12,7 @@ This script sends CNCjs alarm and job notifications to a Telegram chat.
 | ⚠️ Job paused: error | The controller rejects a line of the job. |
 | ⏸ Job paused | The job reaches M0, M1, or M6. |
 | ✅ Job finished | The job is complete and the machine is idle. |
-| ⏹ Job stopped | The job stops before it is complete, or after an alarm. |
+| ⏹ Job stopped | The job stops before it is complete, or it ends after an alarm or an error. |
 | 🔌 Connection lost | The serial port disconnects unexpectedly. |
 
 The script does not report a manual pause. It does not report that the CNCjs server is down.

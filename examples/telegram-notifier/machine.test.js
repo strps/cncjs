@@ -56,7 +56,7 @@ test('reports a stopped job, also when the previous run finished', () => {
   status({ finishTime: 66000 });
   machine.onWorkflowState('running');
   machine.onWorkflowState('idle');
-  assert.deepStrictEqual(sent, ['⏹ Job stopped before it finished\npart.nc']);
+  assert.deepStrictEqual(sent, ['⏹ Job stopped\npart.nc']);
 });
 
 test('does not report a job as finished after an alarm', () => {
@@ -89,4 +89,27 @@ test('reports a lost port, but not a port that the operator closed', () => {
   assert.deepStrictEqual(sent, []);
   machine.onClose(true);
   assert.deepStrictEqual(sent, ['🔌 Serial port connection lost']);
+});
+
+test('reports the error when the job is already on hold for %wait', () => {
+  start();
+  status({ hold: true, holdReason: { data: '%wait', msg: '%wait' } });
+  machine.onRead('error:35 (No offsets in plane)');
+  machine.onWorkflowState('paused');
+  status({ received: 10, finishTime: 66000 });
+  machine.onWorkflowState('idle');
+  assert.deepStrictEqual(sent, [
+    '⚠️ Job paused: error\nerror:35 (No offsets in plane)\npart.nc (line 4 of 10)',
+    '⏹ Job stopped\npart.nc',
+  ]);
+});
+
+test('reports a finished job when the operator resumes after an error', () => {
+  start();
+  machine.onRead('error:20 (Unsupported command)');
+  machine.onWorkflowState('paused');
+  machine.onWorkflowState('running');
+  status({ received: 10, finishTime: 66000 });
+  machine.onWorkflowState('idle');
+  assert.match(sent[1], /finished/);
 });
