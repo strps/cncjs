@@ -5,7 +5,11 @@ const isEmpty = (value) => value === undefined || value === null || value === ''
 const resolveConfig = (fields, input, saved) => {
   const config = {};
 
-  fields.forEach(({ name, type, required, secret }) => {
+  fields.forEach(({ name, type, required, secret, options, when }) => {
+    if (when && config[when.name] !== when.value) {
+      return;
+    }
+
     let value = input?.[name];
     if (secret && isEmpty(value)) {
       value = saved?.[name];
@@ -23,6 +27,10 @@ const resolveConfig = (fields, input, saved) => {
         throw new Error(`The "${name}" field must not be empty`);
       }
       return;
+    }
+
+    if (type === 'select' && !options.includes(value)) {
+      throw new Error(`The "${name}" field must be one of: ${options.join(', ')}`);
     }
 
     config[name] = type === 'number' ? Number(value) : String(value);

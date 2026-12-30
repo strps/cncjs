@@ -709,5 +709,10 @@
   "SMTP port": "SMTP port",
   "Use TLS from the start (usually port 465)": "Use TLS from the start (usually port 465)",
   "From": "From",
-  "To": "To"
+  "To": "To",
+  "Attachment": "Attachment",
+  "Camera snapshot URL": "Camera snapshot URL",
+  "Camera photo": "Camera photo",
+  "Sticker": "Sticker",
+  "Picture": "Picture"
 }

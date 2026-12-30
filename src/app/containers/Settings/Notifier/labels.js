@@ -20,6 +20,8 @@ export const getEventLabel = (event) => ({
 export const getFieldLabel = (type, name) => ({
   'telegram.token': i18n._('Bot token'),
   'telegram.chatId': i18n._('Chat ID'),
+  'telegram.attachment': i18n._('Attachment'),
+  'telegram.snapshotUrl': i18n._('Camera snapshot URL'),
   'email.host': i18n._('SMTP server'),
   'email.port': i18n._('SMTP port'),
   'email.secure': i18n._('Use TLS from the start (usually port 465)'),
@@ -28,3 +30,10 @@ export const getFieldLabel = (type, name) => ({
   'email.from': i18n._('From'),
   'email.to': i18n._('To')
 }[`${type}.${name}`] || name);
+
+export const getOptionLabel = (type, name, option) => ({
+  'telegram.attachment.none': i18n._('None'),
+  'telegram.attachment.camera': i18n._('Camera photo'),
+  'telegram.attachment.sticker': i18n._('Sticker'),
+  'telegram.attachment.picture': i18n._('Picture')
+}[`${type}.${name}.${option}`] || option);
