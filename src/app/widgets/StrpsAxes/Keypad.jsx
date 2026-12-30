@@ -6,7 +6,6 @@ import _uniqueId from 'lodash/uniqueId';
 import PropTypes from 'prop-types';
 import React, { PureComponent } from 'react';
 import Repeatable from 'react-repeatable';
-import styled from 'styled-components';
 import { Button } from 'app/components/Buttons';
 import Dropdown, { MenuItem } from 'app/components/Dropdown';
 import Space from 'app/components/Space';
@@ -14,6 +13,7 @@ import controller from 'app/lib/controller';
 import i18n from 'app/lib/i18n';
 import Fraction from './components/Fraction';
 import JogButton from './JogButton';
+import JogWheel from './JogWheel';
 import { JOG_MODE_CONTINUOUS, JOG_MODE_STEP } from './constants';
 import {
   IMPERIAL_UNITS,
@@ -22,22 +22,6 @@ import {
   METRIC_STEPS
 } from '../../constants';
 import styles from './index.styl';
-
-const KeypadText = styled.span`
-    position: relative;
-    display: inline-block;
-    vertical-align: baseline;
-`;
-
-const KeypadDirectionText = styled(KeypadText)`
-    min-width: 10px;
-`;
-
-const KeypadSubscriptText = styled(KeypadText)`
-    min-width: 10px;
-    font-size: 80%;
-    line-height: 0;
-`;
 
 class Keypad extends PureComponent {
     static propTypes = {
@@ -156,7 +140,6 @@ class Keypad extends PureComponent {
       );
       const canClickX = canJog && _includes(axes, 'x');
       const canClickY = canJog && _includes(axes, 'y');
-      const canClickXY = canClickX && canClickY;
       const canClickZ = canJog && _includes(axes, 'z');
       const highlightX = canClickX && (jog.keypad || jog.axis === 'x');
       const highlightY = canClickY && (jog.keypad || jog.axis === 'y');
@@ -164,437 +147,234 @@ class Keypad extends PureComponent {
 
       return (
         <div className={styles.keypad}>
-          <div className={styles.rowSpace}>
-            <div className="row no-gutters">
-              <div className="col-xs-4">
-                <div className={styles.colSpace}>
-                  <Dropdown
+          <div className={styles.controls}>
+            <div className={styles.select}>
+              <Dropdown
+                style={{
+                  width: '100%'
+                }}
+                disabled={!canChangeUnits}
+              >
+                <Dropdown.Toggle
+                  btnStyle="flat"
+                  style={{
+                    textAlign: 'right',
+                    width: '100%'
+                  }}
+                >
+                  {units === IMPERIAL_UNITS && i18n._('G20 (inch)')}
+                  {units === METRIC_UNITS && i18n._('G21 (mm)')}
+                </Dropdown.Toggle>
+                <Dropdown.Menu>
+                  <MenuItem header>
+                    {i18n._('Units')}
+                  </MenuItem>
+                  <MenuItem
+                    active={units === IMPERIAL_UNITS}
+                    onSelect={() => {
+                      controller.command('gcode', 'G20');
+                    }}
+                  >
+                    {i18n._('G20 (inch)')}
+                  </MenuItem>
+                  <MenuItem
+                    active={units === METRIC_UNITS}
+                    onSelect={() => {
+                      controller.command('gcode', 'G21');
+                    }}
+                  >
+                    {i18n._('G21 (mm)')}
+                  </MenuItem>
+                </Dropdown.Menu>
+              </Dropdown>
+            </div>
+            <div className={styles.select}>
+              {units === IMPERIAL_UNITS && (
+                <Dropdown
+                  pullRight
+                  style={{
+                    width: '100%'
+                  }}
+                  disabled={!canChangeStep}
+                  onSelect={(eventKey) => {
+                    const step = eventKey;
+                    actions.selectStep(step);
+                  }}
+                >
+                  <Dropdown.Toggle
+                    btnStyle="flat"
                     style={{
+                      textAlign: 'right',
                       width: '100%'
                     }}
-                    disabled={!canChangeUnits}
                   >
-                    <Dropdown.Toggle
-                      btnStyle="flat"
-                      style={{
-                        textAlign: 'right',
-                        width: '100%'
-                      }}
-                    >
-                      {units === IMPERIAL_UNITS && i18n._('G20 (inch)')}
-                      {units === METRIC_UNITS && i18n._('G21 (mm)')}
-                    </Dropdown.Toggle>
-                    <Dropdown.Menu>
-                      <MenuItem header>
-                        {i18n._('Units')}
-                      </MenuItem>
-                      <MenuItem
-                        active={units === IMPERIAL_UNITS}
-                        onSelect={() => {
-                          controller.command('gcode', 'G20');
-                        }}
-                      >
-                        {i18n._('G20 (inch)')}
-                      </MenuItem>
-                      <MenuItem
-                        active={units === METRIC_UNITS}
-                        onSelect={() => {
-                          controller.command('gcode', 'G21');
-                        }}
-                      >
-                        {i18n._('G21 (mm)')}
-                      </MenuItem>
-                    </Dropdown.Menu>
-                  </Dropdown>
-                </div>
-              </div>
-              <div className="col-xs-4">
-                <div className={styles.colSpace}>
-                  {units === IMPERIAL_UNITS && (
-                    <Dropdown
-                      pullRight
-                      style={{
-                        width: '100%'
-                      }}
-                      disabled={!canChangeStep}
-                      onSelect={(eventKey) => {
-                        const step = eventKey;
-                        actions.selectStep(step);
-                      }}
-                    >
-                      <Dropdown.Toggle
-                        btnStyle="flat"
-                        style={{
-                          textAlign: 'right',
-                          width: '100%'
-                        }}
-                      >
-                        {imperialJogSteps[jog.imperial.step]}
-                        <Space width="4" />
-                        <sub>{i18n._('in')}</sub>
-                      </Dropdown.Toggle>
-                      <Dropdown.Menu
-                        style={{
-                          maxHeight: 150,
-                          overflowY: 'auto'
-                        }}
-                      >
-                        <MenuItem header>
-                          {i18n._('Imperial')}
-                        </MenuItem>
-                        {this.renderImperialMenuItems()}
-                      </Dropdown.Menu>
-                    </Dropdown>
-                  )}
-                  {units === METRIC_UNITS && (
-                    <Dropdown
-                      pullRight
-                      style={{
-                        width: '100%'
-                      }}
-                      disabled={!canChangeStep}
-                      onSelect={(eventKey) => {
-                        const step = eventKey;
-                        actions.selectStep(step);
-                      }}
-                    >
-                      <Dropdown.Toggle
-                        btnStyle="flat"
-                        style={{
-                          textAlign: 'right',
-                          width: '100%'
-                        }}
-                      >
-                        {metricJogSteps[jog.metric.step]}
-                        <Space width="4" />
-                        <sub>{i18n._('mm')}</sub>
-                      </Dropdown.Toggle>
-                      <Dropdown.Menu
-                        style={{
-                          maxHeight: 150,
-                          overflowY: 'auto'
-                        }}
-                      >
-                        <MenuItem header>
-                          {i18n._('Metric')}
-                        </MenuItem>
-                        {this.renderMetricMenuItems()}
-                      </Dropdown.Menu>
-                    </Dropdown>
-                  )}
-                </div>
-              </div>
-              <div className="col-xs-4">
-                <div className={styles.colSpace}>
-                  <div className="row no-gutters">
-                    <div className="col-xs-6">
-                      <Repeatable
-                        disabled={!canStepBackward}
-                        style={{ marginRight: 2.5 }}
-                        repeatDelay={500}
-                        repeatInterval={Math.floor(1000 / 15)}
-                        onHold={actions.stepBackward}
-                        onRelease={actions.stepBackward}
-                      >
-                        <Button
-                          aria-label="Decrease step size"
-                          disabled={!canStepBackward}
-                          style={{ width: '100%' }}
-                          compact
-                          btnStyle="flat"
-                          className="pull-left"
-                        >
-                          <i aria-hidden="true" className="fa fa-minus" />
-                        </Button>
-                      </Repeatable>
-                    </div>
-                    <div className="col-xs-6">
-                      <Repeatable
-                        disabled={!canStepForward}
-                        style={{ marginLeft: 2.5 }}
-                        repeatDelay={500}
-                        repeatInterval={Math.floor(1000 / 15)}
-                        onHold={actions.stepForward}
-                        onRelease={actions.stepForward}
-                      >
-                        <Button
-                          aria-label="Increase step size"
-                          disabled={!canStepForward}
-                          style={{ width: '100%' }}
-                          compact
-                          btnStyle="flat"
-                          className="pull-right"
-                        >
-                          <i aria-hidden="true" className="fa fa-plus" />
-                        </Button>
-                      </Repeatable>
-                    </div>
-                  </div>
-                </div>
-              </div>
+                    {imperialJogSteps[jog.imperial.step]}
+                    <Space width="4" />
+                    <sub>{i18n._('in')}</sub>
+                  </Dropdown.Toggle>
+                  <Dropdown.Menu
+                    style={{
+                      maxHeight: 150,
+                      overflowY: 'auto'
+                    }}
+                  >
+                    <MenuItem header>
+                      {i18n._('Imperial')}
+                    </MenuItem>
+                    {this.renderImperialMenuItems()}
+                  </Dropdown.Menu>
+                </Dropdown>
+              )}
+              {units === METRIC_UNITS && (
+                <Dropdown
+                  pullRight
+                  style={{
+                    width: '100%'
+                  }}
+                  disabled={!canChangeStep}
+                  onSelect={(eventKey) => {
+                    const step = eventKey;
+                    actions.selectStep(step);
+                  }}
+                >
+                  <Dropdown.Toggle
+                    btnStyle="flat"
+                    style={{
+                      textAlign: 'right',
+                      width: '100%'
+                    }}
+                  >
+                    {metricJogSteps[jog.metric.step]}
+                    <Space width="4" />
+                    <sub>{i18n._('mm')}</sub>
+                  </Dropdown.Toggle>
+                  <Dropdown.Menu
+                    style={{
+                      maxHeight: 150,
+                      overflowY: 'auto'
+                    }}
+                  >
+                    <MenuItem header>
+                      {i18n._('Metric')}
+                    </MenuItem>
+                    {this.renderMetricMenuItems()}
+                  </Dropdown.Menu>
+                </Dropdown>
+              )}
             </div>
-          </div>
-          <div className={styles.rowSpace}>
-            <div className="row no-gutters">
-              <div className="col-xs-6">
-                <div className={styles.colSpace}>
-                  <div className="btn-group btn-group-sm btn-group-justified" role="group" aria-label="Jog mode">
-                    {[
-                      { mode: JOG_MODE_STEP, label: i18n._('Step') },
-                      { mode: JOG_MODE_CONTINUOUS, label: i18n._('Continuous') }
-                    ].map(({ mode, label }) => {
-                      const active = continuous === (mode === JOG_MODE_CONTINUOUS);
+            <Repeatable
+              disabled={!canStepBackward}
+              className={styles.stepButton}
+              repeatDelay={500}
+              repeatInterval={Math.floor(1000 / 15)}
+              onHold={actions.stepBackward}
+              onRelease={actions.stepBackward}
+            >
+              <Button
+                aria-label="Decrease step size"
+                disabled={!canStepBackward}
+                compact
+                btnStyle="flat"
+              >
+                <i aria-hidden="true" className="fa fa-minus" />
+              </Button>
+            </Repeatable>
+            <Repeatable
+              disabled={!canStepForward}
+              className={styles.stepButton}
+              repeatDelay={500}
+              repeatInterval={Math.floor(1000 / 15)}
+              onHold={actions.stepForward}
+              onRelease={actions.stepForward}
+            >
+              <Button
+                aria-label="Increase step size"
+                disabled={!canStepForward}
+                compact
+                btnStyle="flat"
+              >
+                <i aria-hidden="true" className="fa fa-plus" />
+              </Button>
+            </Repeatable>
+            <div className={styles.modeSwitch} role="group" aria-label="Jog mode">
+              {[
+                { mode: JOG_MODE_STEP, label: i18n._('Step') },
+                { mode: JOG_MODE_CONTINUOUS, label: i18n._('Continuous') }
+              ].map(({ mode, label }) => {
+                const active = continuous === (mode === JOG_MODE_CONTINUOUS);
 
-                      return (
-                        <div key={mode} className="btn-group btn-group-sm" role="group">
-                          <button
-                            type="button"
-                            aria-pressed={active}
-                            className={cx('btn', 'btn-default', { 'btn-select': active })}
-                            disabled={!canJogContinuously}
-                            onClick={() => actions.selectJogMode(mode)}
-                          >
-                            {label}
-                          </button>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
-              <div className="col-xs-6">
-                <div className={styles.colSpace}>
-                  <div className="input-group input-group-sm">
-                    <input
-                      type="number"
-                      aria-label="Jog feed rate"
-                      className="form-control"
-                      title={i18n._('Feed Rate')}
-                      min={1}
-                      value={jog.feedrate}
-                      onChange={(event) => actions.changeJogFeedrate(event.target.value)}
-                    />
-                    <span className="input-group-addon">{i18n._('mm/min')}</span>
-                  </div>
-                </div>
-              </div>
+                return (
+                  <button
+                    key={mode}
+                    type="button"
+                    aria-pressed={active}
+                    className={cx({ [styles.active]: active })}
+                    disabled={!canJogContinuously}
+                    onClick={() => actions.selectJogMode(mode)}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
             </div>
+            <label className={styles.feedrate} title={i18n._('Feed Rate')}>
+              <input
+                type="number"
+                aria-label="Jog feed rate"
+                min={1}
+                value={jog.feedrate}
+                onChange={(event) => actions.changeJogFeedrate(event.target.value)}
+              />
+              {i18n._('mm/min')}
+            </label>
           </div>
-          <div className={styles.rowSpace}>
-            <div className="row no-gutters">
-              <div className="col-xs-3">
-                <div className={styles.colSpace}>
-                  <JogButton
-                    aria-label="Move X negative Y positive"
-                    className={styles.btnKeypad}
-                    axes={{ X: -1, Y: 1 }}
-                    continuous={continuous}
-                    actions={actions}
-                    disabled={!canClickXY}
-                    title={i18n._('Move X- Y+')}
-                  >
-                    <i aria-hidden="true" className={cx('fa', 'fa-arrow-circle-up', styles['rotate--45deg'])} style={{ fontSize: 16 }} />
-                  </JogButton>
-                </div>
-              </div>
-              <div className="col-xs-3">
-                <div className={styles.colSpace}>
-                  <JogButton
-                    aria-label="Move Y positive"
-                    className={cx(
-                      styles.btnKeypad,
-                      { [styles.highlight]: highlightY }
-                    )}
-                    axes={{ Y: 1 }}
-                    continuous={continuous}
-                    actions={actions}
-                    disabled={!canClickY}
-                    title={i18n._('Move Y+')}
-                  >
-                    <KeypadText>Y</KeypadText>
-                    <KeypadDirectionText>+</KeypadDirectionText>
-                  </JogButton>
-                </div>
-              </div>
-              <div className="col-xs-3">
-                <div className={styles.colSpace}>
-                  <JogButton
-                    aria-label="Move X positive Y positive"
-                    className={styles.btnKeypad}
-                    axes={{ X: 1, Y: 1 }}
-                    continuous={continuous}
-                    actions={actions}
-                    disabled={!canClickXY}
-                    title={i18n._('Move X+ Y+')}
-                  >
-                    <i aria-hidden="true" className={cx('fa', 'fa-arrow-circle-up', styles['rotate-45deg'])} style={{ fontSize: 16 }} />
-                  </JogButton>
-                </div>
-              </div>
-              <div className="col-xs-3">
-                <div className={styles.colSpace}>
-                  <JogButton
-                    aria-label="Move Z positive"
-                    className={cx(
-                      styles.btnKeypad,
-                      { [styles.highlight]: highlightZ }
-                    )}
-                    axes={{ Z: 1 }}
-                    continuous={continuous}
-                    actions={actions}
-                    disabled={!canClickZ}
-                    title={i18n._('Move Z+')}
-                  >
-                    <KeypadText>Z</KeypadText>
-                    <KeypadDirectionText>+</KeypadDirectionText>
-                  </JogButton>
-                </div>
-              </div>
+          <div className={styles.jogArea}>
+            <div className={styles.jogWheelPanel}>
+              <JogWheel
+                canMove={canClick}
+                canJogX={canClickX}
+                canJogY={canClickY}
+                highlightX={highlightX}
+                highlightY={highlightY}
+                continuous={continuous}
+                actions={actions}
+              />
             </div>
-          </div>
-          <div className={styles.rowSpace}>
-            <div className="row no-gutters">
-              <div className="col-xs-3">
-                <div className={styles.colSpace}>
-                  <JogButton
-                    aria-label="Move X negative"
-                    className={cx(
-                      styles.btnKeypad,
-                      { [styles.highlight]: highlightX }
-                    )}
-                    axes={{ X: -1 }}
-                    continuous={continuous}
-                    actions={actions}
-                    disabled={!canClickX}
-                    title={i18n._('Move X-')}
-                  >
-                    <KeypadText>X</KeypadText>
-                    <KeypadDirectionText>-</KeypadDirectionText>
-                  </JogButton>
-                </div>
-              </div>
-              <div className="col-xs-3">
-                <div className={styles.colSpace}>
-                  <Button
-                    btnStyle="flat"
-                    compact
-                    className={styles.btnKeypad}
-                    onClick={() => actions.move({ X: 0, Y: 0 })}
-                    disabled={!canClick || !canClickXY}
-                    title={i18n._('Move To XY Zero (G0 X0 Y0)')}
-                  >
-                    <KeypadText>X</KeypadText>
-                    <KeypadSubscriptText>0</KeypadSubscriptText>
-                    <KeypadText>Y</KeypadText>
-                    <KeypadSubscriptText>0</KeypadSubscriptText>
-                  </Button>
-                </div>
-              </div>
-              <div className="col-xs-3">
-                <div className={styles.colSpace}>
-                  <JogButton
-                    aria-label="Move X positive"
-                    className={cx(
-                      styles.btnKeypad,
-                      { [styles.highlight]: highlightX }
-                    )}
-                    axes={{ X: 1 }}
-                    continuous={continuous}
-                    actions={actions}
-                    disabled={!canClickX}
-                    title={i18n._('Move X+')}
-                  >
-                    <KeypadText>X</KeypadText>
-                    <KeypadDirectionText>+</KeypadDirectionText>
-                  </JogButton>
-                </div>
-              </div>
-              <div className="col-xs-3">
-                <div className={styles.colSpace}>
-                  <Button
-                    btnStyle="flat"
-                    compact
-                    className={styles.btnKeypad}
-                    onClick={() => actions.move({ Z: 0 })}
-                    disabled={!canClick || !canClickZ}
-                    title={i18n._('Move To Z Zero (G0 Z0)')}
-                  >
-                    <KeypadText>Z</KeypadText>
-                    <KeypadSubscriptText>0</KeypadSubscriptText>
-                  </Button>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div className={styles.rowSpace}>
-            <div className="row no-gutters">
-              <div className="col-xs-3">
-                <div className={styles.colSpace}>
-                  <JogButton
-                    aria-label="Move X negative Y negative"
-                    className={styles.btnKeypad}
-                    axes={{ X: -1, Y: -1 }}
-                    continuous={continuous}
-                    actions={actions}
-                    disabled={!canClickXY}
-                    title={i18n._('Move X- Y-')}
-                  >
-                    <i aria-hidden="true" className={cx('fa', 'fa-arrow-circle-down', styles['rotate-45deg'])} style={{ fontSize: 16 }} />
-                  </JogButton>
-                </div>
-              </div>
-              <div className="col-xs-3">
-                <div className={styles.colSpace}>
-                  <JogButton
-                    aria-label="Move Y negative"
-                    className={cx(
-                      styles.btnKeypad,
-                      { [styles.highlight]: highlightY }
-                    )}
-                    axes={{ Y: -1 }}
-                    continuous={continuous}
-                    actions={actions}
-                    disabled={!canClickY}
-                    title={i18n._('Move Y-')}
-                  >
-                    <KeypadText>Y</KeypadText>
-                    <KeypadDirectionText>-</KeypadDirectionText>
-                  </JogButton>
-                </div>
-              </div>
-              <div className="col-xs-3">
-                <div className={styles.colSpace}>
-                  <JogButton
-                    aria-label="Move X positive Y negative"
-                    className={styles.btnKeypad}
-                    axes={{ X: 1, Y: -1 }}
-                    continuous={continuous}
-                    actions={actions}
-                    disabled={!canClickXY}
-                    title={i18n._('Move X+ Y-')}
-                  >
-                    <i aria-hidden="true" className={cx('fa', 'fa-arrow-circle-down', styles['rotate--45deg'])} style={{ fontSize: 16 }} />
-                  </JogButton>
-                </div>
-              </div>
-              <div className="col-xs-3">
-                <div className={styles.colSpace}>
-                  <JogButton
-                    aria-label="Move Z negative"
-                    className={cx(
-                      styles.btnKeypad,
-                      { [styles.highlight]: highlightZ }
-                    )}
-                    axes={{ Z: -1 }}
-                    continuous={continuous}
-                    actions={actions}
-                    disabled={!canClickZ}
-                    title={i18n._('Move Z-')}
-                  >
-                    <KeypadText>Z</KeypadText>
-                    <KeypadDirectionText>-</KeypadDirectionText>
-                  </JogButton>
-                </div>
+            <div className={styles.jogZPanel}>
+              <div className={styles.jogZ}>
+                <JogButton
+                  aria-label="Move Z positive"
+                  className={cx(styles.jogZButton, styles.up, { [styles.highlight]: highlightZ })}
+                  axes={{ Z: 1 }}
+                  continuous={continuous}
+                  actions={actions}
+                  disabled={!canClickZ}
+                  title={i18n._('Move Z+')}
+                >
+                  <svg aria-hidden="true" viewBox="0 0 20 20"><path d="M10 17V3M5 8L10 3L15 8" /></svg>
+                  Z+
+                </JogButton>
+                <button
+                  type="button"
+                  className={styles.jogZZero}
+                  onClick={() => actions.move({ Z: 0 })}
+                  disabled={!canClick || !canClickZ}
+                  title={i18n._('Move To Z Zero (G0 Z0)')}
+                >
+                  Z0
+                </button>
+                <JogButton
+                  aria-label="Move Z negative"
+                  className={cx(styles.jogZButton, styles.down, { [styles.highlight]: highlightZ })}
+                  axes={{ Z: -1 }}
+                  continuous={continuous}
+                  actions={actions}
+                  disabled={!canClickZ}
+                  title={i18n._('Move Z-')}
+                >
+                  Z−
+                  <svg aria-hidden="true" viewBox="0 0 20 20"><path d="M10 3V17M5 12L10 17L15 12" /></svg>
+                </JogButton>
               </div>
             </div>
           </div>

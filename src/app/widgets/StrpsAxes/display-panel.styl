@@ -1,47 +1,151 @@
 .display-panel {
-    .coordinate {
-        position: relative;
-        padding: 5px 0;
-        text-align: center;
-        width: 1%;
+    .headings {
+        display: flex;
+        align-items: center;
+        padding: 0 0 4px 5px;
+        color: var(--strps-muted);
+        font-size: 11px;
+        white-space: nowrap;
+    }
 
-        .axis {
-            font-size: 24px;
+    .axis-card {
+        display: flex;
+        padding: 8px 0 8px 0;
+        margin-bottom: 8px;
+        background-color: var(--strps-card);
+        border: 1px solid var(--strps-border);
+        border-left: 5px solid var(--axis-color);
+        border-radius: 8px;
+
+        &:last-child {
+            margin-bottom: 0;
+        }
+
+        &.selected {
+            border-top-color: var(--strps-accent);
+            border-right-color: var(--strps-accent);
+            border-bottom-color: var(--strps-accent);
+        }
+
+        &.moving {
+            background-color: var(--strps-card-moving);
         }
     }
 
-    .machine-position,
-    .work-position {
-        position: relative;
-        white-space: nowrap;
-        padding: 0;
-        width: 48%;
+    // @stylint off
+    .axis-x {
+        --axis-color: var(--strps-x);
+        --digit-color: #ff4a3f;
     }
+    .axis-y {
+        --axis-color: var(--strps-y);
+        --digit-color: #30e873;
+    }
+    .axis-z {
+        --axis-color: var(--strps-z);
+        --digit-color: #ffb300;
+    }
+    // @stylint on
 
-    .action {
-        width: 1%;
-        padding: 0;
+    .axis-name {
+        flex: 0 0 36px;
+        align-self: center;
+        color: var(--strps-muted);
+        font-size: 12px;
         text-align: center;
 
-        button.action-dropdown {
-            min-width: auto;
-            border-radius: 0;
+        strong {
+            display: block;
+            color: var(--axis-color);
+            font-size: 28px;
+            line-height: 30px;
+        }
+    }
 
-            > * {
-                color: var(--color-icon);
+    .machine {
+        flex: 84 1 0;
+        min-width: 0;
+        margin-right: 8px;
+    }
+
+    .work {
+        flex: 140 1 0;
+        min-width: 0;
+    }
+
+    .menu {
+        display: flex;
+        flex: 0 0 24px;
+        align-items: center;
+        justify-content: center;
+
+        button {
+            min-width: 0;
+            padding: 6px;
+            color: var(--strps-muted);
+        }
+    }
+
+    .display {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        box-sizing: border-box;
+        height: 40px;
+        padding: 6px 7px;
+        margin: 4px 0 10px;
+        color: var(--digit-color);
+        background-color: #0c0c0d;
+        border: 1px solid var(--strps-border);
+        border-radius: 6px;
+
+        svg {
+            width: 100%;
+            max-height: 100%;
+            filter: drop-shadow(0 0 2px var(--digit-color));
+        }
+    }
+
+    .edit {
+        display: flex;
+        align-items: center;
+        height: 40px;
+        margin: 4px 0 10px;
+    }
+
+    .buttons {
+        display: flex;
+        gap: 4px;
+
+        button {
+            display: flex;
+            flex: 1 1 0;
+            align-items: center;
+            justify-content: center;
+            min-width: 0;
+            height: 34px;
+            padding: 0;
+            color: var(--strps-text);
+            background-color: var(--strps-button);
+            border: 1px solid var(--strps-border);
+            border-radius: 6px;
+            touch-action: manipulation;
+
+            &:hover:not(:disabled) {
+                background-color: var(--strps-button-hover);
             }
 
-            &:disabled:hover {
-                background-color: inherit;
-                > * {
-                    color: var(--color-icon);
-                }
+            &:active:not(:disabled) {
+                color: #fff;
+                background-color: var(--strps-accent);
             }
-            &:hover {
-                background-color: var(--color-action-hover-bg);
-                > * {
-                    color: var(--color-text-alt);
-                }
+
+            &:disabled {
+                opacity: .4;
+            }
+
+            svg {
+                display: block;
             }
         }
     }

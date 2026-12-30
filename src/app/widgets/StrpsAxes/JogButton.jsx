@@ -2,7 +2,6 @@ import omit from 'lodash/omit';
 import PropTypes from 'prop-types';
 import React, { PureComponent } from 'react';
 import ReactDOM from 'react-dom';
-import { Button } from 'app/components/Buttons';
 
 // Jogs one step for each click, or for as long as the button is held in the continuous mode.
 class JogButton extends PureComponent {
@@ -10,6 +9,7 @@ class JogButton extends PureComponent {
       axes: PropTypes.object.isRequired, // The direction of each axis, e.g. { X: 1, Y: -1 }
       continuous: PropTypes.bool,
       disabled: PropTypes.bool,
+      style: PropTypes.object,
       actions: PropTypes.object.isRequired
     };
 
@@ -87,14 +87,13 @@ class JogButton extends PureComponent {
     }
 
     render() {
-      const { continuous } = this.props;
+      const { continuous, style } = this.props;
 
       return (
-        <Button
+        <button
+          type="button"
           {...omit(this.props, ['axes', 'continuous', 'actions'])}
-          btnStyle="flat"
-          compact
-          style={continuous ? { touchAction: 'none' } : undefined}
+          style={{ ...style, touchAction: continuous ? 'none' : 'manipulation' }}
           onClick={this.handleClick}
         />
       );

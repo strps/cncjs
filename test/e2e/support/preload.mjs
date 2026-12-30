@@ -11,6 +11,7 @@ SerialPortMock.binding.createPort(PORT, { manufacturer: 'CNCjs E2E' });
 let grblPort;
 let grblState = null;
 const written = [];
+const position = { X: 0, Y: 0, Z: 0 };
 const JOG_CANCEL = '\x85';
 
 class GrblPortMock extends SerialPortMock {
@@ -23,13 +24,16 @@ class GrblPortMock extends SerialPortMock {
     if (grblState) {
       const text = String(data);
       if (text === '?') {
-        this.reply(`<${grblState}|MPos:0.000,0.000,0.000|FS:0,0>`);
+        this.reply(`<${grblState}|MPos:${Object.values(position).map(n => n.toFixed(3)).join(',')}|FS:0,0>`);
       } else {
         written.push(text);
         if (text === JOG_CANCEL) {
           grblState = 'Idle';
         } else if (text.startsWith('$J=')) {
           grblState = 'Jog';
+          for (const [, axis, distance] of text.matchAll(/([XYZ])(-?[\d.]+)/g)) {
+            position[axis] += Number(distance);
+          }
           setTimeout(() => this.reply('ok'), 50); // the planner takes a segment
         } else if (text.endsWith('\n')) {
           this.reply(text === '$G\n' ? '[GC:G0 G54 G17 G21 G90 G94 M5 M9 T0 F0 S0]\r\nok' : 'ok');

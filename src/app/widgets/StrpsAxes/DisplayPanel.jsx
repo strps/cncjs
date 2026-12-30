@@ -1,21 +1,16 @@
 import chainedFunction from 'chained-function';
+import cx from 'classnames';
 import { ensureArray } from 'ensure-type';
 import includes from 'lodash/includes';
 import noop from 'lodash/noop';
 import PropTypes from 'prop-types';
 import React, { PureComponent } from 'react';
 import Dropdown, { MenuItem } from 'app/components/Dropdown';
-import Image from 'app/components/Image';
-import { Tooltip } from 'app/components/Tooltip';
 import controller from 'app/lib/controller';
 import i18n from 'app/lib/i18n';
-import AxisLabel from './components/AxisLabel';
-import AxisSubscript from './components/AxisSubscript';
-import Panel from './components/Panel';
-import PositionLabel from './components/PositionLabel';
+import Icon from './components/Icon';
 import PositionInput from './components/PositionInput';
-import Taskbar from './components/Taskbar';
-import TaskbarButton from './components/TaskbarButton';
+import SegmentDisplay from './components/SegmentDisplay';
 import {
   AXIS_E,
   AXIS_X,
@@ -32,11 +27,6 @@ import {
   TINYG
 } from '../../constants';
 import styles from './index.styl';
-import iconMinus from './images/minus.svg';
-import iconPlus from './images/plus.svg';
-import iconHome from './images/home.svg';
-import iconPin from './images/pin.svg';
-import iconPencil from './images/pencil.svg';
 
 // Declares which gcode commands each controller supports in the axis dropdown.
 // Grouped by dropdown section (Work Coordinate System → Temporary Offsets → Machine Coordinate System).
@@ -149,6 +139,8 @@ const getAxisHomeCommand = (controllerType, axis) => {
 class DisplayPanel extends PureComponent {
     static propTypes = {
       canClick: PropTypes.bool,
+      canJog: PropTypes.bool, // Jog commands are also accepted while jogging
+      isMoving: PropTypes.bool,
       units: PropTypes.oneOf([IMPERIAL_UNITS, METRIC_UNITS]),
       axes: PropTypes.array,
       machinePosition: PropTypes.object,
@@ -159,6 +151,7 @@ class DisplayPanel extends PureComponent {
     };
 
     state = {
+      changedAxes: [], // The axes that changed in the last position report
       positionInput: {
         [AXIS_E]: false,
         [AXIS_X]: false,
@@ -169,6 +162,15 @@ class DisplayPanel extends PureComponent {
         [AXIS_C]: false
       }
     };
+
+    componentWillReceiveProps(nextProps) {
+      const { machinePosition } = this.props;
+      const changedAxes = Object.keys(nextProps.machinePosition)
+        .filter(axis => nextProps.machinePosition[axis] !== machinePosition[axis]);
+      if (changedAxes.length > 0) {
+        this.setState({ changedAxes });
+      }
+    }
 
     handleSelect = (eventKey) => {
       const commands = ensureArray(eventKey);
@@ -213,7 +215,6 @@ class DisplayPanel extends PureComponent {
         >
           <Dropdown.Toggle
             aria-label="Select work coordinate system"
-            className={styles.actionDropdown}
             btnStyle="link"
             compact
             noCaret
@@ -361,7 +362,6 @@ class DisplayPanel extends PureComponent {
         >
           <Dropdown.Toggle
             aria-label="X axis actions"
-            className={styles.actionDropdown}
             btnStyle="link"
             compact
             noCaret
@@ -504,7 +504,6 @@ class DisplayPanel extends PureComponent {
         >
           <Dropdown.Toggle
             aria-label="Y axis actions"
-            className={styles.actionDropdown}
             btnStyle="link"
             compact
             noCaret
@@ -647,7 +646,6 @@ class DisplayPanel extends PureComponent {
         >
           <Dropdown.Toggle
             aria-label="Z axis actions"
-            className={styles.actionDropdown}
             btnStyle="link"
             compact
             noCaret
@@ -790,7 +788,6 @@ class DisplayPanel extends PureComponent {
         >
           <Dropdown.Toggle
             aria-label="A axis actions"
-            className={styles.actionDropdown}
             btnStyle="link"
             compact
             noCaret
@@ -933,7 +930,6 @@ class DisplayPanel extends PureComponent {
         >
           <Dropdown.Toggle
             aria-label="B axis actions"
-            className={styles.actionDropdown}
             btnStyle="link"
             compact
             noCaret
@@ -1076,7 +1072,6 @@ class DisplayPanel extends PureComponent {
         >
           <Dropdown.Toggle
             aria-label="C axis actions"
-            className={styles.actionDropdown}
             btnStyle="link"
             compact
             noCaret
@@ -1199,8 +1194,20 @@ class DisplayPanel extends PureComponent {
       );
     };
 
+    renderButton = ({ label, title, icon, disabled, onClick }) => (
+      <button
+        type="button"
+        aria-label={label}
+        title={title}
+        disabled={disabled}
+        onClick={onClick}
+      >
+        <Icon name={icon} />
+      </button>
+    );
+
     renderAxis = (axis) => {
-      const { canClick, units, machinePosition, workPosition, jog, controllerType } = this.props;
+      const { canClick, canJog, isMoving, units, machinePosition, workPosition, jog, controllerType } = this.props;
       const supportedCommands = SUPPORTED_COMMANDS[controllerType] || {};
       const { actions } = this.props;
       const wcs = actions.getWorkCoordinateSystem();
@@ -1229,153 +1236,91 @@ class DisplayPanel extends PureComponent {
       }[axis] || noop;
       const canZeroOutMachine = canClick && supportedCommands.canZeroOutMachine;
       const axisHomingCommand = getAxisHomeCommand(controllerType, axisLabel);
-      const canMoveBackward = canClick;
-      const canMoveForward = canClick;
+      const hasJogButtons = includes([AXIS_X, AXIS_Y, AXIS_Z], axis); // in the keypad
+      const canMoveBackward = canJog;
+      const canMoveForward = canJog;
       const canZeroOutWorkOffsets = canClick;
       const canModifyWorkPosition = canClick && !this.state.positionInput[axis];
       const showPositionInput = canClick && this.state.positionInput[axis];
-      const highlightAxis = canClick && (jog.keypad || jog.axis === axis);
+      const isSelected = canJog && (jog.keypad || jog.axis === axis);
+      const isAxisMoving = isMoving && includes(this.state.changedAxes, axis);
 
       return (
-        <tr>
-          <td className={styles.coordinate}>
-            <AxisLabel highlight={highlightAxis}>
-              {axisLabel}
-            </AxisLabel>
-            <AxisSubscript>{displayUnits}</AxisSubscript>
-          </td>
-          <td className={styles.machinePosition}>
-            <PositionLabel value={mpos} />
-            <Taskbar>
-              <div className="clearfix">
-                <div className="pull-right">
-                  <TaskbarButton
-                    aria-label={`Go to zero: ${axisLabel}`}
-                    disabled={!canZeroOutMachine}
-                    onClick={() => {
-                      controller.command('gcode', `G28.3 ${axisLabel}0`);
-                    }}
-                  >
-                    <Tooltip
-                      placement="bottom"
-                      content={i18n._('Zero Out Machine')}
-                      disabled={!canZeroOutMachine}
-                      hideOnClick
-                    >
-                      <Image src={iconPin} width="14" height="14" />
-                    </Tooltip>
-                  </TaskbarButton>
-                  <TaskbarButton
-                    aria-label={`Home: ${axisLabel}`}
-                    disabled={!canClick}
-                    onClick={() => {
-                      controller.command('gcode', axisHomingCommand);
-                    }}
-                  >
-                    <Tooltip
-                      placement="bottom"
-                      content={i18n._('Home Machine')}
-                      disabled={!canClick}
-                      hideOnClick
-                    >
-                      <Image src={iconHome} width="14" height="14" />
-                    </Tooltip>
-                  </TaskbarButton>
-                </div>
-              </div>
-            </Taskbar>
-          </td>
-          <td className={styles.workPosition}>
+        <div className={cx(styles.axisCard, styles[`axis-${axis}`], { [styles.selected]: isSelected || isAxisMoving, [styles.moving]: isAxisMoving })}>
+          <div className={styles.axisName}>
+            <strong>{axisLabel}</strong>
+            {displayUnits}
+          </div>
+          <div className={styles.machine}>
+            <SegmentDisplay className={styles.display} value={mpos} />
+            <div className={styles.buttons}>
+              {this.renderButton({
+                label: `Zero out machine: ${axisLabel}`,
+                title: i18n._('Zero Out Machine'),
+                icon: 'machineZero',
+                disabled: !canZeroOutMachine,
+                onClick: () => controller.command('gcode', `G28.3 ${axisLabel}0`)
+              })}
+              {this.renderButton({
+                label: `Home: ${axisLabel}`,
+                title: i18n._('Home Machine'),
+                icon: 'home',
+                disabled: !canClick,
+                onClick: () => controller.command('gcode', axisHomingCommand)
+              })}
+            </div>
+          </div>
+          <div className={styles.work}>
             {showPositionInput && (
-              <PositionInput
-                style={{ margin: '5px 0' }}
-                onSave={chainedFunction(
-                  (value) => {
-                    actions.setWorkOffsets(axis, value);
-                  },
-                  this.hidePositionInput(axis)
-                )}
-                onCancel={this.hidePositionInput(axis)}
-              />
+              <div className={styles.edit}>
+                <PositionInput
+                  onSave={chainedFunction(
+                    (value) => {
+                      actions.setWorkOffsets(axis, value);
+                    },
+                    this.hidePositionInput(axis)
+                  )}
+                  onCancel={this.hidePositionInput(axis)}
+                />
+              </div>
             )}
             {!showPositionInput &&
-              <PositionLabel value={wpos} />}
-            <Taskbar>
-              <div className="clearfix">
-                <div className="pull-right">
-                  <TaskbarButton
-                    aria-label={`Move ${axisLabel} backward`}
-                    disabled={!canMoveBackward}
-                    onClick={() => {
-                      const distance = actions.getJogDistance();
-                      actions.jog({ [axis]: -distance });
-                    }}
-                  >
-                    <Tooltip
-                      placement="bottom"
-                      content={i18n._('Move Backward')}
-                      disabled={!canMoveBackward}
-                      hideOnClick
-                    >
-                      <Image src={iconMinus} width="14" height="14" />
-                    </Tooltip>
-                  </TaskbarButton>
-                  <TaskbarButton
-                    aria-label={`Move ${axisLabel} forward`}
-                    disabled={!canMoveForward}
-                    onClick={() => {
-                      const distance = actions.getJogDistance();
-                      actions.jog({ [axis]: distance });
-                    }}
-                  >
-                    <Tooltip
-                      placement="bottom"
-                      content={i18n._('Move Forward')}
-                      disabled={!canMoveForward}
-                      hideOnClick
-                    >
-                      <Image src={iconPlus} width="14" height="14" />
-                    </Tooltip>
-                  </TaskbarButton>
-                  <TaskbarButton
-                    aria-label={`Zero out ${axisLabel} work offsets`}
-                    disabled={!canZeroOutWorkOffsets}
-                    onClick={() => {
-                      actions.setWorkOffsets(axis, 0);
-                    }}
-                  >
-                    <Tooltip
-                      placement="bottom"
-                      content={i18n._('Zero Out Work Offsets')}
-                      disabled={!canZeroOutWorkOffsets}
-                      hideOnClick
-                    >
-                      <Image src={iconPin} width="14" height="14" />
-                    </Tooltip>
-                  </TaskbarButton>
-                  <TaskbarButton
-                    aria-label={`Set ${axisLabel} work offsets`}
-                    active={showPositionInput}
-                    disabled={!canModifyWorkPosition}
-                    onClick={this.showPositionInput(axis)}
-                  >
-                    <Tooltip
-                      placement="bottom"
-                      content={i18n._('Set Work Offsets')}
-                      disabled={!canModifyWorkPosition}
-                      hideOnClick
-                    >
-                      <Image src={iconPencil} width="14" height="14" />
-                    </Tooltip>
-                  </TaskbarButton>
-                </div>
-              </div>
-            </Taskbar>
-          </td>
-          <td className={styles.action}>
+              <SegmentDisplay className={styles.display} value={wpos} />}
+            <div className={styles.buttons}>
+              {!hasJogButtons && this.renderButton({
+                label: `Move ${axisLabel} backward`,
+                title: i18n._('Move Backward'),
+                icon: 'minus',
+                disabled: !canMoveBackward,
+                onClick: () => actions.jog({ [axis]: -actions.getJogDistance() })
+              })}
+              {!hasJogButtons && this.renderButton({
+                label: `Move ${axisLabel} forward`,
+                title: i18n._('Move Forward'),
+                icon: 'plus',
+                disabled: !canMoveForward,
+                onClick: () => actions.jog({ [axis]: actions.getJogDistance() })
+              })}
+              {this.renderButton({
+                label: `Zero out ${axisLabel} work offsets`,
+                title: i18n._('Zero Out Work Offsets'),
+                icon: 'workZero',
+                disabled: !canZeroOutWorkOffsets,
+                onClick: () => actions.setWorkOffsets(axis, 0)
+              })}
+              {this.renderButton({
+                label: `Set ${axisLabel} work offsets`,
+                title: i18n._('Set Work Offsets'),
+                icon: 'pencil',
+                disabled: !canModifyWorkPosition,
+                onClick: this.showPositionInput(axis)
+              })}
+            </div>
+          </div>
+          <div className={styles.menu}>
             {renderActionDropdown({ wcs })}
-          </td>
-        </tr>
+          </div>
+        </div>
       );
     };
 
@@ -1391,29 +1336,23 @@ class DisplayPanel extends PureComponent {
       const hasAxisC = includes(axes, AXIS_C);
 
       return (
-        <Panel className={styles.displayPanel}>
-          <table className="table-bordered">
-            <thead>
-              <tr>
-                <th title={i18n._('Axis')}>{i18n._('Axis')}</th>
-                <th title={i18n._('Machine Position')}>{i18n._('Machine Position')}</th>
-                <th title={i18n._('Work Position')}>{i18n._('Work Position')}</th>
-                <th className={styles.action}>
-                  {this.renderActionDropdown({ wcs })}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {hasAxisE && this.renderAxis(AXIS_E)}
-              {hasAxisX && this.renderAxis(AXIS_X)}
-              {hasAxisY && this.renderAxis(AXIS_Y)}
-              {hasAxisZ && this.renderAxis(AXIS_Z)}
-              {hasAxisA && this.renderAxis(AXIS_A)}
-              {hasAxisB && this.renderAxis(AXIS_B)}
-              {hasAxisC && this.renderAxis(AXIS_C)}
-            </tbody>
-          </table>
-        </Panel>
+        <div className={styles.displayPanel}>
+          <div className={styles.headings}>
+            <div className={styles.axisName}>{i18n._('Axis')}</div>
+            <div className={styles.machine}>{i18n._('Machine Position')}</div>
+            <div className={styles.work}>{i18n._('Work Position')}</div>
+            <div className={styles.menu}>
+              {this.renderActionDropdown({ wcs })}
+            </div>
+          </div>
+          {hasAxisE && this.renderAxis(AXIS_E)}
+          {hasAxisX && this.renderAxis(AXIS_X)}
+          {hasAxisY && this.renderAxis(AXIS_Y)}
+          {hasAxisZ && this.renderAxis(AXIS_Z)}
+          {hasAxisA && this.renderAxis(AXIS_A)}
+          {hasAxisB && this.renderAxis(AXIS_B)}
+          {hasAxisC && this.renderAxis(AXIS_C)}
+        </div>
       );
     }
 }

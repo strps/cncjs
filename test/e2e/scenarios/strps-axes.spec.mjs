@@ -26,6 +26,10 @@ test('the Strps Axes widget is optional and keeps its own settings', async ({ cn
   await strps.getByRole('button', { name: 'Expand' }).click();
   await expect(original.getByRole('button', { name: 'Collapse' })).toBeVisible();
 
+  // The keypad has the jog buttons of these axes
+  await expect(strps.getByRole('button', { name: /^Move [XYZ] (backward|forward)$/ })).toHaveCount(0);
+  await expect(strps.getByRole('button', { name: /^Zero out [XYZ] work offsets$/ })).toHaveCount(3);
+
   // The units, step and step buttons share one row, above the jog buttons
   const box = locator => locator.boundingBox();
   const units = await box(strps.getByRole('button', { name: 'G21 (mm)' }));

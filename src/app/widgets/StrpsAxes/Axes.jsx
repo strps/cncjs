@@ -4,14 +4,17 @@ import DisplayPanel from './DisplayPanel';
 import Keypad from './Keypad';
 import MDI from './MDI';
 import { GRBL } from '../../constants';
+import styles from './index.styl';
 
 const Axes = (props) => {
   const { state, actions } = props;
 
   return (
-    <div>
+    <div className={styles.axes}>
       <DisplayPanel
         canClick={state.canClick}
+        canJog={state.canJog}
+        isMoving={state.isMoving}
         units={state.units}
         axes={state.axes}
         machinePosition={state.machinePosition}

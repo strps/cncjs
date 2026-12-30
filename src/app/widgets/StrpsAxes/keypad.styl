@@ -1,44 +1,312 @@
 .keypad {
-    margin-right: -5px; // offset the gap after the last column
+    margin-top: 10px;
+    color: var(--strps-text);
+    background-color: var(--strps-panel);
+    border: 1px solid var(--strps-border);
+    border-radius: 8px;
 
-    button.btn-keypad {
-        font-size: 16px;
-        padding: 0;
-        width: 100%;
-        line-height: 30px;
-        text-align: center;
-        vertical-align: middle;
-        box-shadow: 1px 1px 2px rgba(0, 0, 0, .1);
+    .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        padding: 10px;
+        border-bottom: 1px solid var(--strps-border);
 
-        &:active,
-        &.active {
-            box-shadow: 0 0 2px rgba(0, 0, 0, .1);
-            transform: translate(1px, 1px);
-        }
-
-        :global {
-            i.fa,
-            span.fa {
-                color: var(--color-text-alt);
-            }
-        }
-
-        &.highlight {
-            background-color: var(--color-keypad-highlight-bg);
+        button {
+            height: 34px;
+            min-width: 0;
+            color: var(--strps-text);
+            background-color: var(--strps-button);
             background-image: none;
-            box-shadow: 1px 1px 2px rgba(0, 0, 0, .2);
-            border-color: var(--color-keypad-highlight-border);
+            border: 1px solid var(--strps-border);
+            border-radius: 6px;
+            box-shadow: none;
 
-            &:hover,
-            &.hover {
-                background-color: var(--color-hover-overlay-strong);
+            &:hover:not(:disabled) {
+                background-color: var(--strps-button-hover);
             }
 
-            &:active,
-            &.active {
-                box-shadow: 0 0 2px rgba(0, 0, 0, .2);
-                transform: translate(1px, 1px);
+            &:disabled {
+                opacity: .45;
             }
+        }
+    }
+
+    .select {
+        flex: 1 1 30%;
+        min-width: 0;
+    }
+
+    .step-button {
+        flex: 0 0 34px;
+
+        button {
+            width: 34px;
+            padding: 0;
+        }
+    }
+
+    .mode-switch {
+        display: flex;
+        flex: 1 1 50%;
+        padding: 2px;
+        background-color: var(--strps-well);
+        border: 1px solid var(--strps-border);
+        border-radius: 6px;
+
+        button {
+            flex: 1 1 auto;
+            height: 30px;
+            padding: 0 8px;
+            color: var(--strps-muted);
+            background-color: transparent;
+            border: 0;
+            border-radius: 4px;
+
+            &.active,
+            &.active:hover:not(:disabled) {
+                color: #fff;
+                background-color: var(--strps-accent);
+            }
+        }
+    }
+
+    .feedrate {
+        display: flex;
+        flex: 1 1 35%;
+        align-items: center;
+        min-width: 0;
+        height: 36px;
+        padding: 0 8px;
+        margin: 0;
+        font-weight: normal;
+        color: var(--strps-muted);
+        background-color: var(--strps-well);
+        border: 1px solid var(--strps-border);
+        border-radius: 6px;
+
+        &:focus-within {
+            border-color: var(--strps-accent);
+        }
+
+        input {
+            flex: 1 1 0;
+            width: 0;
+            min-width: 0;
+            margin-right: 4px;
+            color: var(--strps-text);
+            text-align: right;
+            background-color: transparent;
+            border: 0;
+            outline: none;
+        }
+    }
+
+    .jog-area {
+        display: flex;
+    }
+
+    .jog-wheel-panel {
+        flex: 1 1 0;
+        padding: 10px;
+    }
+
+    .jog-z-panel {
+        display: flex;
+        flex: 0 0 76px;
+        padding: 10px;
+        border-left: 1px solid var(--strps-border);
+    }
+
+    .jog-wheel {
+        position: relative;
+        padding-top: 100%;
+        background-color: var(--strps-well);
+        border-radius: 50%;
+    }
+
+    // The glow is on the parent, because the button is clipped
+    .jog-glow {
+        position: absolute;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        pointer-events: none;
+
+        &:active {
+            filter: drop-shadow(0 0 5px var(--strps-accent));
+        }
+    }
+
+    .jog-segment {
+        position: absolute;
+        pointer-events: auto;
+        padding: 0;
+        color: var(--strps-text);
+        background: none;
+        border: 0;
+        outline: none;
+
+        svg {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        text {
+            font-size: 14px;
+            font-weight: bold;
+            fill: currentColor;
+        }
+
+        .arrow {
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 1.8px;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            opacity: .75;
+        }
+
+        .segment-border {
+            fill: none;
+            stroke: var(--strps-border);
+            stroke-width: 6px;
+            stroke-linejoin: round;
+        }
+
+        .segment-face {
+            fill: var(--strps-button);
+            stroke: var(--strps-button);
+            stroke-width: 4px;
+            stroke-linejoin: round;
+        }
+
+        &:hover:not(:disabled) .segment-face {
+            fill: var(--strps-button-hover);
+            stroke: var(--strps-button-hover);
+        }
+
+        &.highlight .segment-border,
+        &:focus-visible .segment-border {
+            stroke: var(--strps-accent);
+        }
+
+        &:active:not(:disabled) {
+            color: #fff;
+
+            .segment-face {
+                fill: var(--strps-accent);
+                stroke: var(--strps-accent);
+            }
+        }
+
+        &:disabled {
+            text,
+            .arrow {
+                opacity: .35;
+            }
+        }
+    }
+
+    .jog-center,
+    .jog-z-zero {
+        position: absolute;
+        padding: 0;
+        margin: 0;
+        color: var(--strps-text);
+        font-weight: bold;
+        background-color: var(--strps-button);
+        border: 1px solid var(--strps-border);
+        border-radius: 50%;
+
+        &:hover:not(:disabled) {
+            background-color: var(--strps-button-hover);
+        }
+
+        &:active:not(:disabled) {
+            color: #fff;
+            background-color: var(--strps-accent);
+        }
+
+        &:disabled {
+            color: var(--strps-disabled);
+        }
+    }
+
+    .jog-center {
+        top: 34%;
+        left: 34%;
+        width: 32%;
+        height: 32%;
+    }
+
+    .jog-z {
+        position: relative;
+        display: flex;
+        flex: 1 1 auto;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 5px;
+        background-color: var(--strps-well);
+        border-radius: 10px;
+    }
+
+    .jog-z-zero {
+        top: 'calc(50% - %s)' % 20px;
+        left: 'calc(50% - %s)' % 20px;
+        width: 40px;
+        height: 40px;
+    }
+
+    .jog-z-button {
+        height: 'calc(50% - %s)' % 14px;
+        padding: 0;
+        margin: 0;
+        color: #fff;
+        font-weight: bold;
+        background-color: var(--strps-z-button);
+        border: 0;
+        border-radius: 8px;
+
+        svg {
+            display: block;
+            width: 20px;
+            height: 20px;
+            margin: 4px auto;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 1.8px;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        // A round cut beside the zero button
+        &.up {
+            mask-image: radial-gradient(circle at 50% 'calc(100% + %s)' % 14px, transparent 24px, #000 25px);
+        }
+
+        &.down {
+            mask-image: radial-gradient(circle at 50% -14px, transparent 24px, #000 25px);
+        }
+
+        &:hover:not(:disabled) {
+            background-color: var(--strps-z-button-hover);
+        }
+
+        &.highlight,
+        &:focus-visible {
+            box-shadow: inset 0 0 0 2px #fff;
+            outline: none;
+        }
+
+        &:active:not(:disabled) {
+            background-color: var(--strps-accent);
+        }
+
+        &:disabled {
+            opacity: .4;
         }
     }
 }

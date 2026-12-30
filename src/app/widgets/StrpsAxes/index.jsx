@@ -28,6 +28,7 @@ import {
   METRIC_STEPS,
   // Grbl
   GRBL,
+  GRBL_ACTIVE_STATE_HOME,
   GRBL_ACTIVE_STATE_IDLE,
   GRBL_ACTIVE_STATE_JOG,
   GRBL_ACTIVE_STATE_RUN,
@@ -816,6 +817,16 @@ class StrpsAxesWidget extends PureComponent {
       this.shuttleControl = null;
     }
 
+    // Only Grbl reports a state that tells when the machine moves
+    isMoving() {
+      const { type, state } = this.state.controller;
+      return type === GRBL && includes([
+        GRBL_ACTIVE_STATE_RUN,
+        GRBL_ACTIVE_STATE_JOG,
+        GRBL_ACTIVE_STATE_HOME
+      ], get(state, 'status.activeState'));
+    }
+
     // Grbl accepts jog commands in the Jog state, but no other motion commands
     canJog() {
       const { port, workflow, controller: { type, state } } = this.state;
@@ -888,6 +899,7 @@ class StrpsAxesWidget extends PureComponent {
         // Determine if the motion button is clickable
         canClick: this.canClick(),
         canJog: this.canJog(),
+        isMoving: this.isMoving(),
         // Output machine position with the display units
         machinePosition: mapValues(machinePosition, (pos, axis) => {
           return String(mapPositionToUnits(pos, units));
