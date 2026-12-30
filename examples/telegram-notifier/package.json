@@ -1,0 +1,19 @@
+{
+  "name": "cncjs-telegram-notifier",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sends CNCjs alarm and job notifications to Telegram",
+  "main": "index.js",
+  "scripts": {
+    "start": "node --env-file=.env index.js",
+    "test": "node --test"
+  },
+  "license": "MIT",
+  "engines": {
+    "node": "^24.22.1 || >=26.12.1"
+  },
+  "dependencies": {
+    "jsonwebtoken": "~9.0.0",
+    "socket.io-client": "~2.2.0"
+  }
+}
