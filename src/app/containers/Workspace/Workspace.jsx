@@ -242,7 +242,6 @@ class Workspace extends PureComponent {
     };
 
     resizeDefaultContainer = () => {
-      const sidebar = document.querySelector('#sidebar');
       const primaryContainer = ReactDOM.findDOMNode(this.primaryContainer);
       const secondaryContainer = ReactDOM.findDOMNode(this.secondaryContainer);
       const primaryToggler = ReactDOM.findDOMNode(this.primaryToggler);
@@ -265,9 +264,9 @@ class Workspace extends PureComponent {
       }
 
       if (showPrimaryContainer) {
-        defaultContainer.style.left = primaryContainer.offsetWidth + sidebar.offsetWidth + 'px';
+        defaultContainer.style.left = primaryContainer.offsetWidth + 'px';
       } else {
-        defaultContainer.style.left = primaryToggler.offsetWidth + sidebar.offsetWidth + 'px';
+        defaultContainer.style.left = primaryToggler.offsetWidth + 'px';
       }
 
       if (showSecondaryContainer) {

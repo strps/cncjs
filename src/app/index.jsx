@@ -167,7 +167,7 @@ series([
 
   { // Change backgrond color after loading complete
     const body = document.querySelector('body');
-    body.style.backgroundColor = 'var(--color-sidebar-bg)'; // sidebar background color
+    body.style.backgroundColor = 'var(--color-content-bg)';
   }
 
   if (settings.error.corruptedWorkspaceSettings) {

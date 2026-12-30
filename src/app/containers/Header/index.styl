@@ -46,3 +46,53 @@
         }
     }
 }
+
+.nav-tabs {
+    display: flex;
+    align-items: flex-end;
+    float: left;
+    height: 50px; // navbar height
+    margin-left: 8px;
+}
+
+.nav-tab {
+    display: flex;
+    align-items: center;
+    height: 42px;
+    padding: 0 16px;
+    border-radius: 4px 4px 0 0;
+    color: #9d9d9d;
+    font-size: 14px;
+    white-space: nowrap;
+
+    @media (max-width: 1023px) {
+        padding: 0 8px;
+    }
+
+    &:hover,
+    &:focus {
+        color: #fff;
+        text-decoration: none;
+    }
+
+    &:focus-visible {
+        outline-offset: -2px;
+    }
+
+    // The active tab takes the page color, so that it joins the page below it
+    &.active,
+    &.active:hover,
+    &.active:focus {
+        color: var(--color-text);
+        background-color: var(--color-content-bg);
+    }
+}
+
+.nav-tab-label {
+    margin-left: 6px;
+
+    // Show only the icons when the toolbar needs the space
+    @media (max-width: 1023px) {
+        display: none;
+    }
+}

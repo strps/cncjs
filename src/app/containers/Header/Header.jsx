@@ -18,6 +18,7 @@ import i18n from 'app/lib/i18n';
 import log from 'app/lib/log';
 import * as user from 'app/lib/user';
 import store from 'app/store';
+import NavTabs from './NavTabs';
 import QuickAccessToolbar from './QuickAccessToolbar';
 import styles from './index.styl';
 
@@ -290,7 +291,7 @@ class Header extends PureComponent {
                 padding: 0,
                 position: 'relative',
                 height: 50,
-                width: 60
+                width: 40
               }}
               href={releases}
               target="_blank"
@@ -328,6 +329,7 @@ class Header extends PureComponent {
               )}
             </Anchor>
           </Tooltip>
+          <NavTabs />
           <Navbar.Toggle />
         </Navbar.Header>
         <Navbar.Collapse>
@@ -337,6 +339,7 @@ class Header extends PureComponent {
               alignItems: 'center',
               justifyContent: 'flex-end',
               columnGap: '8px',
+              minHeight: 50,
             }}
           >
             {location.pathname === '/workspace' && (

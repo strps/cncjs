@@ -160,7 +160,7 @@ const test = base.extend({
       const origin = `http://127.0.0.1:${httpPort}`;
       const initializePage = async clientPage => {
         await clientPage.goto(`${origin}/`, { waitUntil: 'domcontentloaded' });
-        await clientPage.locator('#sidebar').waitFor({ state: 'visible' });
+        await clientPage.getByRole('navigation', { name: 'Main navigation' }).waitFor({ state: 'visible' });
         await clientPage.getByRole('button', { name: 'Refresh ports' }).waitFor({ state: 'visible' });
       };
       await page.context().addCookies([{ name: 'cncjs_e2e_client', value: 'primary', url: origin }]);
