@@ -119,6 +119,10 @@ const defaultState = {
     console: {
       minimized: false
     },
+    'strps-console': {
+      minimized: false,
+      layout: 'feed' // feed|terminal|filters
+    },
     custom: {
       disabled: false,
       minimized: false,

@@ -44,6 +44,13 @@ class WidgetManager extends PureComponent {
         disabled: false
       },
       {
+        id: 'strps-console',
+        caption: i18n._('Strps Console Widget'),
+        details: i18n._('This widget lets you read and write data to the CNC controller connected to a serial port.'),
+        visible: true,
+        disabled: false
+      },
+      {
         id: 'grbl',
         caption: i18n._('Grbl Widget'),
         details: i18n._('This widget shows the Grbl state and provides Grbl specific features.'),

@@ -16,6 +16,9 @@ const ICONS = {
   cw: <path d="M19.5 14.5A8 8 0 1 1 18 6.8L20 9M20 4V9H15" />,
   ccw: <path d="M4.5 14.5A8 8 0 1 0 6 6.8L4 9M4 4V9H9" />,
   power: <path d="M12 3V11M7 5.8A8 8 0 1 0 17 5.8" />,
+  send: <path d="M3 11L21 3L14 21L10.5 13.5ZM10.5 13.5L21 3" />,
+  check: <path d="M5 12.5L10 17.5L19 7.5" />,
+  cross: <path d="M6.5 6.5L17.5 17.5M17.5 6.5L6.5 17.5" />,
   machineZero: (
     <g>
       <path d="M5 5H2V19H5M19 5H22V19H19" />

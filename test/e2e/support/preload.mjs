@@ -45,6 +45,10 @@ class GrblPortMock extends SerialPortMock {
           this.reply(`[GC:G0 G54 G17 G21 G90 G94 ${mode} ${coolant.join(' ')} T0 F0 S${speed}]\r\nok`);
         } else if (text === '$$\n') {
           this.reply('$30=18000\r\nok'); // the maximum spindle speed
+        } else if (text === 'G1 X500\n') {
+          this.reply('error:22'); // no feed rate
+        } else if (text === 'G4 P2\n') {
+          setTimeout(() => this.reply('ok'), 2000);
         } else if (text.endsWith('\n')) {
           spindle.mode = text.match(/M[345]/)?.[0] ?? spindle.mode;
           spindle.speed = Number(text.match(/S(\d+)/)?.[1] ?? spindle.speed);
