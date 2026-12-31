@@ -4,7 +4,9 @@ import reverse from 'lodash/reverse';
 import sortBy from 'lodash/sortBy';
 import uniq from 'lodash/uniq';
 import includes from 'lodash/includes';
+import isEmpty from 'lodash/isEmpty';
 import map from 'lodash/map';
+import pickBy from 'lodash/pickBy';
 import PropTypes from 'prop-types';
 import pubsub from 'pubsub-js';
 import React, { PureComponent } from 'react';
@@ -17,6 +19,24 @@ import log from 'app/lib/log';
 import WidgetConfig from '../WidgetConfig';
 import Connection from './Connection';
 import styles from './index.styl';
+
+// There is only one serial connection, so all mounted connection widgets share the settings, the pending request, and
+// this part of the state.
+const SHARED_STATE = [
+  'controllerType',
+  'port',
+  'baudrate',
+  'connection',
+  'autoReconnect',
+  'connecting',
+  'alertMessage'
+];
+
+const mountedWidgets = new Set();
+
+// Tracks the current Open or Close request to reject duplicates and ignore stale acknowledgements.
+// Cleared on acknowledgement, serial close, disconnect, or unmount of the widget that made the request.
+let pendingRequest = null;
 
 class ConnectionWidget extends PureComponent {
     static propTypes = {
@@ -37,11 +57,9 @@ class ConnectionWidget extends PureComponent {
 
     config = new WidgetConfig(this.props.widgetId);
 
-    state = this.getInitialState();
+    connectionConfig = new WidgetConfig('connection');
 
-    // Tracks the widget's current Open or Close request to reject duplicates and ignore stale acknowledgements.
-    // Cleared on acknowledgement, serial close, disconnect, or widget unmount.
-    _pendingRequest = null;
+    state = this.getInitialState();
 
     actions = {
       toggleFullscreen: () => {
@@ -198,7 +216,7 @@ class ConnectionWidget extends PureComponent {
 
     controllerEvents = {
       'disconnect': () => {
-        this._pendingRequest = null;
+        pendingRequest = null;
         this.setState({ connecting: false });
       },
       'connect': () => {
@@ -221,7 +239,7 @@ class ConnectionWidget extends PureComponent {
           return;
         }
 
-        const port = this.config.get('port') || '';
+        const port = this.connectionConfig.get('port') || '';
 
         if (includes(map(ports, 'port'), port)) {
           this.setState(state => ({
@@ -235,9 +253,9 @@ class ConnectionWidget extends PureComponent {
           // - autoReconnect: "Connect automatically" is enabled.
           // - controller.connected: the client is connected to the server via Socket.IO.
           // - The server has not confirmed a connection and recovery is not pending (checked above).
-          // - !this._pendingRequest: no Open or Close request is pending.
+          // - !pendingRequest: no Open or Close request is pending.
           const shouldAutoOpen = controller.canAutoOpen && this.state.autoReconnect &&
-            controller.connected && !this._pendingRequest;
+            controller.connected && !pendingRequest;
           if (shouldAutoOpen) {
             const { baudrate } = this.state;
             controller.canAutoOpen = false;
@@ -264,7 +282,7 @@ class ConnectionWidget extends PureComponent {
         }));
       },
       'serialport:open': (options) => {
-        if (this._pendingRequest?.kind === 'close') {
+        if (pendingRequest?.kind === 'close') {
           return;
         }
         const { connectionStatus } = controller;
@@ -293,7 +311,7 @@ class ConnectionWidget extends PureComponent {
       'serialport:close': (options) => {
         const { port } = options;
         controller.canAutoOpen = false;
-        this._pendingRequest = null;
+        pendingRequest = null;
 
         log.debug(`The serial port "${port}" is disconected`);
 
@@ -309,10 +327,10 @@ class ConnectionWidget extends PureComponent {
       'serialport:error': (options) => {
         const { port } = options;
         // Ignore errors unless they belong to the Open request for this port.
-        if (this._pendingRequest?.kind !== 'open') {
+        if (pendingRequest?.kind !== 'open') {
           return;
         }
-        if (this._pendingRequest.port !== port) {
+        if (pendingRequest.port !== port) {
           return;
         }
 
@@ -326,6 +344,7 @@ class ConnectionWidget extends PureComponent {
     };
 
     componentDidMount() {
+      mountedWidgets.add(this);
       this.addControllerEvents();
       this.subscribe();
       if (controller.connected) {
@@ -336,8 +355,12 @@ class ConnectionWidget extends PureComponent {
     }
 
     componentWillUnmount() {
+      mountedWidgets.delete(this);
       this.unsubscribe();
-      this._pendingRequest = null;
+      if (pendingRequest?.widget === this) {
+        pendingRequest = null;
+        mountedWidgets.forEach(widget => widget.setState({ connecting: false }));
+      }
       clearTimeout(this._loadingTimer);
       this.removeControllerEvents();
     }
@@ -354,24 +377,33 @@ class ConnectionWidget extends PureComponent {
 
       this.config.set('minimized', minimized);
       if (controllerType) {
-        this.config.set('controller.type', controllerType);
+        this.connectionConfig.set('controller.type', controllerType);
       }
       if (port) {
-        this.config.set('port', port);
+        this.connectionConfig.set('port', port);
       }
       if (baudrate) {
-        this.config.set('baudrate', baudrate);
+        this.connectionConfig.set('baudrate', baudrate);
       }
       if (connection) {
-        this.config.set('connection.serial.rtscts', get(connection, 'serial.rtscts', false));
-        this.config.set('connection.serial.pin.dtr', get(connection, 'serial.pin.dtr', null));
-        this.config.set('connection.serial.pin.rts', get(connection, 'serial.pin.rts', null));
+        this.connectionConfig.set('connection.serial.rtscts', get(connection, 'serial.rtscts', false));
+        this.connectionConfig.set('connection.serial.pin.dtr', get(connection, 'serial.pin.dtr', null));
+        this.connectionConfig.set('connection.serial.pin.rts', get(connection, 'serial.pin.rts', null));
       }
-      this.config.set('autoReconnect', autoReconnect);
+      this.connectionConfig.set('autoReconnect', autoReconnect);
+
+      const changes = pickBy(this.state, (value, key) => includes(SHARED_STATE, key) && value !== prevState[key]);
+      if (!isEmpty(changes)) {
+        mountedWidgets.forEach(widget => {
+          if (widget !== this) {
+            widget.setState(changes);
+          }
+        });
+      }
     }
 
     getInitialState() {
-      let controllerType = this.config.get('controller.type');
+      let controllerType = this.connectionConfig.get('controller.type');
       if (!includes(controller.loadedControllers, controllerType)) {
         controllerType = controller.loadedControllers[0];
       }
@@ -398,17 +430,17 @@ class ConnectionWidget extends PureComponent {
         baudrates: reverse(sortBy(uniq(controller.baudrates.concat(defaultBaudrates)))),
         controllerType: controllerType,
         port: controller.port,
-        baudrate: this.config.get('baudrate'),
+        baudrate: this.connectionConfig.get('baudrate'),
         connection: {
           serial: {
-            rtscts: this.config.get('connection.serial.rtscts'),
+            rtscts: this.connectionConfig.get('connection.serial.rtscts'),
             pin: {
-              dtr: this.config.get('connection.serial.pin.dtr'),
-              rts: this.config.get('connection.serial.pin.rts'),
+              dtr: this.connectionConfig.get('connection.serial.pin.dtr'),
+              rts: this.connectionConfig.get('connection.serial.pin.rts'),
             },
           }
         },
-        autoReconnect: this.config.get('autoReconnect'),
+        autoReconnect: this.connectionConfig.get('autoReconnect'),
         alertMessage: ''
       };
     }
@@ -478,7 +510,7 @@ class ConnectionWidget extends PureComponent {
 
     openPort(port, options, callback) {
       // Do not queue Open while Socket.IO is offline or another widget request is pending.
-      if (!controller.connected || controller.connectionStatus === CONNECTION_STATUS_RESTORING || this._pendingRequest) {
+      if (!controller.connected || controller.connectionStatus === CONNECTION_STATUS_RESTORING || pendingRequest) {
         if (callback) {
           const error = new Error('Open request was not started');
           error.code = 'PORT_OPEN_BLOCKED';
@@ -487,8 +519,8 @@ class ConnectionWidget extends PureComponent {
         return;
       }
       const { baudrate } = { ...options };
-      const request = { kind: 'open', port };
-      this._pendingRequest = request;
+      const request = { kind: 'open', port, widget: this };
+      pendingRequest = request;
 
       this.setState(state => ({
         connecting: true
@@ -503,10 +535,10 @@ class ConnectionWidget extends PureComponent {
           rts: this.state.connection.serial.pin.rts,
         },
       }, (err) => {
-        if (this._pendingRequest !== request) {
+        if (pendingRequest !== request) {
           return;
         }
-        this._pendingRequest = null;
+        pendingRequest = null;
         if (err) {
           const alertMessage = i18n._('Error opening serial port \'{{- port}}\'', { port: port });
           this.setState({ alertMessage, connecting: false });
@@ -520,18 +552,18 @@ class ConnectionWidget extends PureComponent {
     }
 
     closePort(port = this.state.port) {
-      if (this._pendingRequest?.kind === 'close') {
+      if (pendingRequest?.kind === 'close') {
         return;
       }
-      const request = { kind: 'close' };
-      this._pendingRequest = request;
+      const request = { kind: 'close', widget: this };
+      pendingRequest = request;
       controller.canAutoOpen = false;
       this.setState({ connecting: false });
       controller.closePort(port, (err) => {
-        if (this._pendingRequest !== request) {
+        if (pendingRequest !== request) {
           return;
         }
-        this._pendingRequest = null;
+        pendingRequest = null;
         if (err) {
           log.error(err);
         } else if (controller.connected) {

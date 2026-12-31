@@ -1,0 +1,538 @@
+@import "../StrpsAxes/theme";
+
+// The port and baud rate fields are black in both color modes
+$field-background = #0c0c0d;
+$field-text = #e8e8e8;
+$field-muted = #a0a0a0;
+$field-focus = #22cfe6;
+$button-color = #00799f; // For white text
+$monospace-fonts = Consolas, Menlo, Monaco, Lucida Console, Liberation Mono, DejaVu Sans Mono, Bitstream Vera Sans Mono, Courier New, monospace;
+
+.connection {
+    max-width: 420px;
+    margin: 0 auto;
+    color: var(--strps-text);
+
+    button {
+        min-width: 0;
+        height: 34px;
+        padding: 0;
+        margin: 0;
+        color: var(--strps-text);
+        background-color: var(--strps-button);
+        border: 1px solid var(--strps-border);
+        border-radius: 6px;
+        touch-action: manipulation;
+
+        &:hover:not(:disabled) {
+            background-color: var(--strps-button-hover);
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--strps-glow);
+            outline-offset: 1px;
+        }
+
+        &:disabled {
+            opacity: .45;
+        }
+
+        svg {
+            display: block;
+            margin: 0 auto;
+        }
+    }
+
+    button.icon-button {
+        flex: 0 0 34px;
+        width: 34px;
+
+        &.active {
+            border-color: var(--strps-glow);
+        }
+
+        &.spinning svg {
+            animation: connection-spin 1s linear infinite;
+        }
+    }
+
+    button.main-button {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        width: 100%;
+        height: 44px;
+        color: #fff;
+        font-size: 15px;
+        font-weight: 600;
+        text-transform: uppercase;
+
+        svg {
+            margin: 0;
+            overflow: visible;
+        }
+
+        &.open {
+            background-color: $button-color;
+            border-color: $button-color;
+
+            &:hover:not(:disabled) {
+                background-color: #00678a;
+            }
+
+            &:not(:disabled) {
+                box-shadow: 0 0 8px $button-color;
+            }
+        }
+
+        &.close {
+            background-color: var(--strps-stop);
+            border-color: var(--strps-stop);
+
+            &:hover:not(:disabled) {
+                background-color: var(--strps-stop-hover);
+            }
+        }
+    }
+}
+
+.card {
+    padding: 10px;
+    margin-bottom: 8px;
+    background-color: var(--strps-card);
+    border: 1px solid var(--strps-border);
+    border-radius: 8px;
+}
+
+.status-card {
+    --status-color: var(--strps-disabled);
+    --status-text: var(--strps-muted);
+
+    border-left: 5px solid var(--status-color);
+
+    &.connected {
+        --status-color: #2fd158;
+        --status-text: #1a7f37;
+    }
+
+    &.connecting {
+        --status-color: var(--strps-glow);
+        --status-text: var(--strps-glow);
+    }
+
+    &.restoring {
+        --status-color: #ffb300;
+        --status-text: #8f5600;
+    }
+
+    [data-color-mode="dark"] & {
+        &.connected {
+            --status-text: #2fd158;
+        }
+
+        &.restoring {
+            --status-text: #ffb300;
+        }
+    }
+}
+
+.status-text {
+    flex: 1 1 0;
+    min-width: 0;
+    color: var(--status-text);
+    font-size: 16px;
+    line-height: 20px;
+}
+
+.row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+
+    & + .row {
+        margin: 10px 0;
+    }
+}
+
+.indicator {
+    position: relative;
+    display: flex;
+    flex: 0 0 42px;
+    align-items: center;
+    justify-content: center;
+    height: 42px;
+    margin: 2px 6px 2px 2px;
+    color: #fff;
+    background-color: var(--status-color);
+    border-radius: 50%;
+
+    svg {
+        width: 24px;
+        height: 24px;
+        overflow: visible;
+    }
+
+    .connected & {
+        box-shadow: 0 0 10px var(--status-color);
+    }
+
+    &.busy {
+        color: var(--status-color);
+        background-color: transparent;
+
+        &::after {
+            position: absolute;
+            top: 0;
+            right: 0;
+            bottom: 0;
+            left: 0;
+            border: 3px solid var(--status-color);
+            border-top-color: transparent;
+            border-radius: 50%;
+            content: "";
+            animation: connection-spin 1s linear infinite;
+        }
+    }
+}
+
+.light {
+    flex: 0 0 14px;
+    height: 14px;
+    margin: 0 4px;
+    background-color: var(--status-color);
+    border-radius: 50%;
+
+    .connected & {
+        box-shadow: 0 0 8px var(--status-color);
+    }
+
+    &.busy {
+        background-color: transparent;
+        border: 3px solid var(--status-color);
+        border-top-color: transparent;
+        animation: connection-spin 1s linear infinite;
+    }
+}
+
+.details {
+    flex: 1 1 0;
+    min-width: 0;
+
+    .status-text {
+        display: block;
+        font-size: 20px;
+        line-height: 24px;
+    }
+
+    small {
+        display: block;
+        color: var(--strps-muted);
+        font-family: $monospace-fonts;
+        font-size: 12px;
+        line-height: 16px;
+        overflow-wrap: anywhere;
+    }
+}
+
+.label {
+    margin: 10px 0 4px;
+    color: var(--strps-muted);
+
+    .card > &:first-child,
+    .card > :first-child > &:first-child {
+        margin-top: 0;
+    }
+}
+
+.heading {
+    margin-bottom: 6px;
+    color: var(--strps-muted);
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+.segments {
+    display: flex;
+    padding: 2px;
+    background-color: var(--strps-button);
+    border: 1px solid var(--strps-border);
+    border-radius: 8px;
+
+    &.disabled {
+        opacity: .5;
+    }
+
+    button {
+        flex: 1 1 auto;
+        height: 32px;
+        color: var(--strps-muted);
+        background-color: transparent;
+        border-color: transparent;
+
+        &.active,
+        &.active:hover:not(:disabled) {
+            color: #fff;
+            background-color: $button-color;
+        }
+
+        &.active:not(:disabled) {
+            box-shadow: 0 0 6px $button-color;
+        }
+
+        &:disabled {
+            opacity: 1;
+        }
+    }
+}
+
+.option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 34px;
+
+    .segments button {
+        height: 24px;
+        padding: 0 8px;
+        font-size: 12px;
+        font-weight: 600;
+    }
+}
+
+.settings {
+    margin-bottom: 8px;
+
+    .segments + div {
+        margin-top: 6px;
+    }
+}
+
+.switch {
+    display: flex;
+    flex: 1 1 0;
+    align-items: center;
+    min-height: 34px;
+    margin: 0;
+    font-weight: normal;
+    cursor: pointer;
+
+    &.disabled {
+        opacity: .5;
+        cursor: not-allowed;
+    }
+
+    span {
+        flex: 1 1 0;
+    }
+
+    input[type="checkbox"] {
+        position: relative;
+        flex: 0 0 36px;
+        width: 36px;
+        height: 20px;
+        margin: 0;
+        background-color: var(--strps-disabled);
+        border-radius: 10px;
+        cursor: inherit;
+        -webkit-appearance: none;
+        appearance: none;
+        transition: background-color .15s;
+
+        &::before {
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 16px;
+            height: 16px;
+            background-color: #fff;
+            border-radius: 50%;
+            content: "";
+            transition: transform .15s;
+        }
+
+        &:checked {
+            background-color: var(--strps-glow);
+
+            &::before {
+                transform: translateX(16px);
+            }
+
+            &:not(:disabled) {
+                box-shadow: 0 0 6px var(--strps-glow);
+            }
+        }
+
+        &:focus {
+            outline: 0;
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--strps-glow);
+            outline-offset: 2px;
+        }
+    }
+}
+
+.field {
+    position: relative;
+    display: flex;
+    flex: 1 1 0;
+    align-items: center;
+    min-width: 0;
+    height: 36px;
+    padding-left: 10px;
+    color: $field-muted;
+    font-family: $monospace-fonts;
+    background-color: $field-background;
+    border: 1px solid var(--strps-border);
+    border-radius: 6px;
+
+    &:focus-within {
+        border-color: $field-focus;
+    }
+
+    &.port {
+        height: 44px;
+        padding-right: 5px;
+
+        > svg {
+            flex: 0 0 20px;
+            margin-right: 8px;
+        }
+
+        &.tall {
+            height: 50px;
+        }
+    }
+
+    &.baudrate {
+        flex: 0 0 94px;
+    }
+}
+
+.value {
+    color: $field-text;
+    line-height: 18px;
+
+    > div,
+    > small {
+        display: block;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    > small {
+        color: $field-muted;
+        font-size: 11px;
+    }
+
+    :global(.fa) {
+        margin-right: 6px;
+    }
+}
+
+// The menu has the width of the field. The repeated classes override the colors of the dark mode.
+.field.field.field {
+    :global {
+        .Select {
+            position: static;
+            flex: 1 1 0;
+            min-width: 0;
+        }
+
+        .Select.Select > .Select-control {
+            position: relative;
+            display: flex;
+            align-items: center;
+            height: auto;
+            background-color: transparent !important;
+            border: 0;
+            box-shadow: none;
+            cursor: pointer;
+        }
+
+        .Select.is-disabled > .Select-control {
+            opacity: .5;
+            cursor: not-allowed;
+        }
+
+        .Select-multi-value-wrapper {
+            display: block;
+            flex: 1 1 0;
+            min-width: 0;
+        }
+
+        .Select-value,
+        .Select-placeholder {
+            position: static;
+            padding: 0;
+            color: $field-muted;
+            line-height: 18px;
+        }
+
+        .Select-value-label {
+            display: block;
+        }
+
+        // The focusable element covers the control
+        .Select-input {
+            position: absolute;
+            top: 0;
+            right: 0;
+            bottom: 0;
+            left: 0;
+            width: 100% !important;
+            height: auto;
+            padding: 0;
+        }
+
+        .Select-arrow-zone {
+            display: block;
+            flex: 0 0 24px;
+            width: 24px;
+            padding: 0;
+        }
+
+        .Select-menu-outer {
+            top: 100%;
+            right: -1px;
+            left: -1px;
+            z-index: 5;
+            width: auto;
+            margin-top: 2px;
+            background-color: $field-background;
+            border: 1px solid var(--strps-border);
+            border-radius: 6px;
+        }
+
+        .Select-option,
+        .Select-noresults {
+            color: $field-text;
+            background-color: $field-background;
+        }
+
+        // Show the full name of a long port
+        .Select-option > div {
+            overflow-wrap: anywhere;
+            white-space: normal !important;
+        }
+
+        .Select-option.is-selected {
+            color: #fff;
+            background-color: $button-color;
+        }
+
+        .Select-option.is-focused:not(.is-selected) {
+            background-color: #2a2a2c;
+        }
+    }
+}
+
+@keyframes connection-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}

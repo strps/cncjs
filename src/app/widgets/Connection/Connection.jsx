@@ -33,6 +33,21 @@ class Connection extends PureComponent {
       return !!(o.inuse);
     };
 
+    // Returns what the user can do in the current connection status
+    getPermissions = () => {
+      const { loading, connecting, connectionStatus, port, baudrate } = this.props.state;
+      const isConnectionDisconnected = connectionStatus === CONNECTION_STATUS_DISCONNECTED;
+      const canConfigure = !loading && isConnectionDisconnected;
+
+      return {
+        isConnectionDisconnected,
+        canConfigure,
+        canChangeBaudrate: canConfigure && !this.isPortInUse(port),
+        canOpenConnection: port && baudrate && !connecting && isConnectionDisconnected,
+        canCloseConnection: connectionStatus === CONNECTION_STATUS_CONNECTED
+      };
+    };
+
     renderPortOption = (option) => {
       const { label, inuse, manufacturer } = option;
       const styles = {
@@ -101,7 +116,7 @@ class Connection extends PureComponent {
     render() {
       const { state, actions } = this.props;
       const {
-        loading, connecting, connectionStatus,
+        loading, connectionStatus,
         controllerType,
         ports, baudrates,
         port, baudrate,
@@ -120,11 +135,13 @@ class Connection extends PureComponent {
       const hasMarlinController = includes(controller.loadedControllers, MARLIN);
       const hasSmoothieController = includes(controller.loadedControllers, SMOOTHIE);
       const hasTinyGController = includes(controller.loadedControllers, TINYG);
-      const isConnectionDisconnected = connectionStatus === CONNECTION_STATUS_DISCONNECTED;
-      const canConfigure = !loading && isConnectionDisconnected;
-      const canChangeBaudrate = canConfigure && !this.isPortInUse(port);
-      const canOpenConnection = port && baudrate && !connecting && isConnectionDisconnected;
-      const canCloseConnection = connectionStatus === CONNECTION_STATUS_CONNECTED;
+      const {
+        isConnectionDisconnected,
+        canConfigure,
+        canChangeBaudrate,
+        canOpenConnection,
+        canCloseConnection
+      } = this.getPermissions();
 
       return (
         <div>
@@ -295,7 +312,7 @@ class Connection extends PureComponent {
             <label>
               <input
                 type="checkbox"
-                defaultChecked={enableDTRPin}
+                checked={enableDTRPin}
                 onChange={actions.toggleDTRPin}
                 disabled={!isConnectionDisconnected}
               />
@@ -340,7 +357,7 @@ class Connection extends PureComponent {
             <label>
               <input
                 type="checkbox"
-                defaultChecked={enableRTSPin}
+                checked={enableRTSPin}
                 onChange={actions.toggleRTSPin}
                 disabled={!isConnectionDisconnected}
               />
@@ -385,7 +402,7 @@ class Connection extends PureComponent {
             <label>
               <input
                 type="checkbox"
-                defaultChecked={enableRTSCTSFlowControl}
+                checked={!!enableRTSCTSFlowControl}
                 onChange={actions.toggleRTSCTSFlowControl}
                 disabled={!isConnectionDisconnected}
               />
@@ -396,7 +413,7 @@ class Connection extends PureComponent {
             <label>
               <input
                 type="checkbox"
-                defaultChecked={autoReconnect}
+                checked={!!autoReconnect}
                 onChange={actions.toggleAutoReconnect}
               />
               {i18n._('Connect automatically')}

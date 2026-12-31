@@ -8,13 +8,14 @@ import { test as base, expect } from '@playwright/test';
 const PORT = '/virtual/cncjs-e2e';
 const PRELOAD = fileURLToPath(new URL('./preload.mjs', import.meta.url));
 
-function startServer(appDir, directory) {
+function startServer(appDir, directory, controller) {
   const home = path.join(directory, 'home');
   const watch = path.join(directory, 'watch');
   const config = path.join(directory, 'cncrc.json');
   const child = fork(PRELOAD, [
     '--host', '127.0.0.1', '--port', '0',
-    '--config', config, '--watch-directory', watch, '--controller', 'Grbl'
+    '--config', config, '--watch-directory', watch,
+    ...(controller ? ['--controller', controller] : [])
   ], {
     cwd: appDir,
     env: {
@@ -137,7 +138,11 @@ function startServer(appDir, directory) {
 }
 
 const test = base.extend({
-  cnc: async ({ browser, page }, use, testInfo) => {
+  // The controller to load, or an empty string for all controllers
+  controller: ['Grbl', { option: true }],
+  // More ports to list
+  morePorts: [[], { option: true }],
+  cnc: async ({ browser, page, controller, morePorts }, use, testInfo) => {
     const appDir = process.env.E2E_APP_DIR;
     if (!appDir) {
       throw new Error('E2E_APP_DIR must point to the isolated checkout with output/cncjs already built');
@@ -151,11 +156,11 @@ const test = base.extend({
         fs.mkdir(path.join(directory, 'home')),
         fs.mkdir(path.join(directory, 'watch')),
         fs.writeFile(path.join(directory, 'cncrc.json'), JSON.stringify({
-          ports: [{ path: PORT, manufacturer: 'CNCjs E2E' }],
+          ports: [{ path: PORT, manufacturer: 'CNCjs E2E' }, ...morePorts],
           state: { allowAnonymousUsageDataCollection: false, checkForUpdates: false }
         }))
       ]);
-      server = startServer(path.resolve(appDir), directory);
+      server = startServer(path.resolve(appDir), directory, controller);
       const httpPort = await server.ready;
       const origin = `http://127.0.0.1:${httpPort}`;
       const initializePage = async clientPage => {
@@ -187,6 +192,7 @@ const test = base.extend({
         sendStaleAttachAck: () => server.request('sendStaleAttachAck'),
         stats: () => server.request('stats'),
         startGrbl: () => server.request('startGrbl'),
+        openedPort: () => server.request('openedPort'),
         written: () => server.request('written'),
         screenshot: async (name, clientPage = page) => {
           const label = String(name).replace(/\.png$/i, '').replace(/[^a-z0-9_-]+/gi, '-');

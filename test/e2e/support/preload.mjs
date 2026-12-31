@@ -9,6 +9,7 @@ SerialPortMock.binding.createPort(PORT, { manufacturer: 'CNCjs E2E' });
 
 // A minimal Grbl device: it answers each line, and reports the Jog state until the jog cancel
 let grblPort;
+let portSignals = null; // DTR and RTS
 let grblState = null;
 const written = [];
 const position = { X: 0, Y: 0, Z: 0 };
@@ -20,6 +21,12 @@ class GrblPortMock extends SerialPortMock {
   constructor(...args) {
     super(...args);
     grblPort = this;
+    portSignals = null;
+  }
+
+  set(signals, ...args) {
+    portSignals = signals;
+    return super.set(signals, ...args);
   }
 
   write(data, ...args) {
@@ -222,6 +229,10 @@ async function control(command) {
       grblState = 'Idle';
       grblPort.reply('Grbl 1.1h [\'$\' for help]');
       return;
+    case 'openedPort': {
+      const { path: port, baudRate, rtscts } = grblPort.settings;
+      return { port, baudRate, rtscts, signals: portSignals };
+    }
     case 'written':
       return written.splice(0);
     case 'stats':

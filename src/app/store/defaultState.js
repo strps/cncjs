@@ -116,6 +116,11 @@ const defaultState = {
       },
       autoReconnect: true
     },
+    // The connection settings are in "connection"
+    'strps-connection': {
+      minimized: false,
+      layout: 'status' // status|compact
+    },
     console: {
       minimized: false
     },

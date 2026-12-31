@@ -37,6 +37,13 @@ class WidgetManager extends PureComponent {
         disabled: true
       },
       {
+        id: 'strps-connection',
+        caption: i18n._('Strps Connection Widget'),
+        details: i18n._('This widget lets you establish a connection to a serial port.'),
+        visible: true,
+        disabled: false
+      },
+      {
         id: 'console',
         caption: i18n._('Console Widget'),
         details: i18n._('This widget lets you read and write data to the CNC controller connected to a serial port.'),
