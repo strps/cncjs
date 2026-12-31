@@ -3,24 +3,30 @@ import PropTypes from 'prop-types';
 import React from 'react';
 import styles from './index.styl';
 
-const CENTER = 100;
-const RADIUS = 80;
-const START_ANGLE = 210; // degrees, counterclockwise from the right
-const SWEEP = 240;
+const CENTER_X = 100;
+const CENTER_Y = 84;
+const RADIUS = 74;
+const START_ANGLE = 225; // degrees, counterclockwise from the right
+const SWEEP = 270;
+const TICKS = 18;
+const MAJOR_TICKS = [0, 3, 9, 15, 18];
 
 const getPoint = (ratio, radius) => {
   const angle = (START_ANGLE - SWEEP * ratio) * Math.PI / 180;
-  return [CENTER + radius * Math.cos(angle), CENTER - radius * Math.sin(angle)].map(n => n.toFixed(2));
+  return [
+    (CENTER_X + radius * Math.cos(angle)).toFixed(2),
+    (CENTER_Y - radius * Math.sin(angle)).toFixed(2)
+  ].join(' ');
 };
 
-const ARC = `M${getPoint(0, RADIUS).join(' ')}A${RADIUS} ${RADIUS} 0 1 1 ${getPoint(1, RADIUS).join(' ')}`;
+const getLine = (ratio, from, to) => `M${getPoint(ratio, from)}L${getPoint(ratio, to)}`;
 
-const formatSpeed = (speed) => (speed >= 1000 ? `${Number((speed / 1000).toFixed(1))}k` : Math.round(speed));
+const ARC = `M${getPoint(0, RADIUS)}A${RADIUS} ${RADIUS} 0 1 1 ${getPoint(1, RADIUS)}`;
 
-// Shows the speed as an arc, and the set speed as a mark on the arc.
+// Shows the speed as an arc. A mark on the arc shows the set speed when it is different.
 const Gauge = ({ value, target, max, children }) => (
   <div className={styles.gauge}>
-    <svg aria-hidden="true" viewBox="0 0 200 150">
+    <svg aria-hidden="true" viewBox="10 2 180 156">
       <path className={styles.gaugeTrack} d={ARC} />
       {value > 0 && (
         <path
@@ -30,16 +36,22 @@ const Gauge = ({ value, target, max, children }) => (
           strokeDasharray={`${clamp(value / max, 0, 1) * 100} 200`}
         />
       )}
-      <path
-        className={styles.gaugeTarget}
-        d={`M${getPoint(clamp(target / max, 0, 1), RADIUS - 9).join(' ')}L${getPoint(clamp(target / max, 0, 1), RADIUS + 9).join(' ')}`}
-      />
-      {[0, 0.25, 0.5, 0.75, 1].map(ratio => {
-        const [x, y] = getPoint(ratio, RADIUS - 19);
+      {target !== value && (
+        <path className={styles.gaugeTarget} d={getLine(clamp(target / max, 0, 1), RADIUS - 7, RADIUS + 7)} />
+      )}
+      {Array.from({ length: TICKS + 1 }, (_, index) => {
+        const major = MAJOR_TICKS.includes(index);
         return (
-          <text key={ratio} x={x} y={y} dy="0.35em" textAnchor="middle">{formatSpeed(max * ratio)}</text>
+          <path
+            key={index}
+            className={major ? styles.gaugeMajorTick : styles.gaugeTick}
+            d={getLine(index / TICKS, RADIUS - (major ? 18 : 15), RADIUS - 10)}
+          />
         );
       })}
+      <text x="100" y="43" textAnchor="middle">{Math.round(max / 2)}</text>
+      <text x="40" y="154" textAnchor="middle">0</text>
+      <text x="160" y="154" textAnchor="middle">{max}</text>
     </svg>
     <div className={styles.gaugeCenter}>
       {children}

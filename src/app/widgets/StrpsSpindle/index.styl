@@ -1,6 +1,6 @@
 @import "../StrpsAxes/theme";
 
-$digit-color = #2fe0f5;
+$digit-color = #4fe0f7;
 
 .spindle {
     max-width: 420px;
@@ -28,6 +28,11 @@ $digit-color = #2fe0f5;
             background-color: var(--strps-accent);
         }
 
+        &:focus-visible {
+            outline: 2px solid var(--strps-glow);
+            outline-offset: 1px;
+        }
+
         &:disabled {
             opacity: .45;
         }
@@ -48,28 +53,31 @@ $digit-color = #2fe0f5;
         height: 36px;
     }
 
+    // The icon is at the left of the code, or above the code in the tall buttons
     button.command {
-        height: 66px;
+        display: flex;
+        flex-wrap: wrap;
+        align-content: center;
+        align-items: center;
+        justify-content: center;
+        column-gap: 6px;
+        height: 54px;
 
-        :global(.fa),
         svg {
-            display: block;
-            height: 20px;
-            margin: 0 auto 2px;
-            font-size: 18px;
-            line-height: 20px;
+            margin: 0;
+            opacity: .8;
         }
 
-        strong,
-        small {
-            display: block;
-            line-height: 16px;
+        strong {
+            font-size: 15px;
+            font-weight: 600;
         }
 
         small {
+            flex: 0 0 100%;
             font-size: 11px;
             text-transform: uppercase;
-            opacity: .8;
+            opacity: .75;
         }
 
         &.active,
@@ -89,6 +97,22 @@ $digit-color = #2fe0f5;
             }
         }
     }
+
+    &.tall button.command {
+        flex-direction: column;
+        flex-wrap: nowrap;
+        height: 70px;
+
+        svg {
+            margin-bottom: 2px;
+        }
+
+        strong,
+        small {
+            flex: 0 0 auto;
+            line-height: 17px;
+        }
+    }
 }
 
 .card {
@@ -103,7 +127,7 @@ $digit-color = #2fe0f5;
     }
 
     &.speed-card {
-        border-left: 5px solid var(--strps-accent);
+        border-left: 5px solid var(--strps-glow);
     }
 
     &.coolant {
@@ -126,43 +150,60 @@ $digit-color = #2fe0f5;
     &:first-child {
         margin-top: 0;
     }
-
-    &.slider-row {
-        margin-top: 10px;
-
-        .speed {
-            flex: 0 0 112px;
-        }
-    }
 }
 
 .label {
-    display: flex;
-    justify-content: space-between;
     margin-bottom: 6px;
     color: var(--strps-muted);
 
     strong {
-        color: var(--strps-text);
+        font-weight: normal;
     }
 }
 
+// The digital displays are black in both color modes
 .display {
-    display: flex;
     flex: 1 1 0;
-    align-items: flex-end;
-    justify-content: space-between;
-    height: 56px;
-    padding: 9px 10px;
-    color: var(--color-text-dim);
+    min-width: 0;
+    padding: 9px 10px 5px;
+    color: #a0a0a0;
     font-size: 12px;
     background-color: #0c0c0d;
     border: 1px solid var(--strps-border);
     border-radius: 6px;
+}
 
-    .digits {
-        flex: 0 0 auto;
-        height: 36px;
+.display-footer {
+    display: flex;
+    align-items: center;
+    height: 20px;
+    margin-top: 5px;
+
+    span {
+        margin-left: auto;
+    }
+
+    label {
+        display: flex;
+        align-items: center;
+        margin: 0;
+        font-weight: normal;
+    }
+
+    input {
+        width: 62px;
+        height: 20px;
+        padding: 0 4px;
+        margin-left: 6px;
+        color: #e8e8e8;
+        background-color: transparent;
+        border: 1px solid #4a4b4f;
+        border-radius: 4px;
+        outline: 0;
+
+        &:focus {
+            border-color: $digit-color;
+        }
     }
 }
 
@@ -171,161 +212,213 @@ $digit-color = #2fe0f5;
 
     svg {
         display: block;
-        height: 100%;
+        width: 100%;
         filter: drop-shadow(0 0 2px $digit-color);
     }
 }
 
-.rotation:global(.fa) {
-    flex: 0 0 48px;
-    color: var(--strps-disabled);
-    font-size: 30px;
-    text-align: center;
-
-    &.on {
-        color: var(--strps-accent);
-    }
-}
-
 .speed {
+    position: relative;
     display: flex;
     flex: 1 1 0;
     align-items: center;
+    justify-content: center;
+    gap: 8px;
     min-width: 0;
-    height: 36px;
-    padding: 0 8px;
+    height: 40px;
     margin: 0;
-    color: var(--strps-muted);
+    color: $digit-color;
+    font-size: 16px;
     font-weight: normal;
-    background-color: var(--strps-button);
+    background-color: #0c0c0d;
     border: 1px solid var(--strps-border);
     border-radius: 6px;
+    cursor: text;
 
     &:focus-within {
-        border-color: var(--strps-accent);
+        border-color: $digit-color;
+    }
+
+    // The field is below the digits
+    span {
+        pointer-events: none;
+    }
+
+    .digits {
+        width: 104px;
     }
 
     input {
-        flex: 1 1 0;
-        width: 0;
-        min-width: 0;
-        margin-right: 4px;
-        color: var(--strps-text);
+        position: absolute;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        width: 100%;
+        padding: 0 62px 0 10px;
+        font-size: 20px;
         text-align: right;
         background-color: transparent;
         border: 0;
         outline: 0;
+        opacity: 0;
+
+        &:focus {
+            opacity: 1;
+        }
+
+        &:focus + span {
+            visibility: hidden;
+        }
+    }
+}
+
+.dial {
+    flex: 0 0 76px;
+    width: 76px;
+    margin: 0 4px 0 8px;
+    color: var(--strps-disabled);
+    border-radius: 50%;
+    overflow: visible;
+
+    &.on {
+        color: var(--strps-glow);
+        filter: drop-shadow(0 0 5px var(--strps-glow));
+    }
+}
+
+.dial-disk {
+    fill: var(--strps-button);
+    stroke: var(--strps-border);
+    stroke-width: 2px;
+}
+
+.dial-arrow {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 5px;
+    stroke-linecap: round;
+    transform-origin: 50px 50px;
+
+    .on & {
+        animation: dial-turn 2s linear infinite;
+    }
+}
+
+.dial-ring {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 5px;
+}
+
+.dial-nut {
+    fill: var(--strps-muted);
+}
+
+@keyframes dial-turn {
+    to {
+        transform: rotate(360deg);
     }
 }
 
 .slider {
-    flex: 1 1 0;
-    min-width: 0;
-    height: 36px;
-    margin: 0;
-    background-color: transparent;
+    display: block;
+    width: 100%;
+    height: 18px;
+    margin: 16px 0;
+    background-color: var(--strps-well);
+    background-image: linear-gradient(var(--strps-glow), var(--strps-glow));
+    background-repeat: no-repeat;
+    border: 1px solid var(--strps-border);
+    border-radius: 9px;
     -webkit-appearance: none;
     appearance: none;
 
     // Browsers ignore a rule that has the selectors of another browser
-    &::-webkit-slider-runnable-track {
-        height: 10px;
-        background-color: var(--strps-well);
-        border: 1px solid var(--strps-border);
-        border-radius: 5px;
-    }
-
-    &::-moz-range-track {
-        height: 10px;
-        background-color: var(--strps-well);
-        border: 1px solid var(--strps-border);
-        border-radius: 5px;
-    }
-
     &::-webkit-slider-thumb {
         width: 28px;
         height: 28px;
-        margin-top: -10px;
-        background-color: var(--strps-accent);
-        border: 3px solid #fff;
+        background-color: var(--strps-glow);
+        border: 2px solid rgba(255, 255, 255, .5);
         border-radius: 50%;
-        box-shadow: 0 1px 4px rgba(0, 0, 0, .5);
+        box-shadow: 0 0 8px var(--strps-glow);
         -webkit-appearance: none;
     }
 
     &::-moz-range-thumb {
-        width: 22px;
-        height: 22px;
-        background-color: var(--strps-accent);
-        border: 3px solid #fff;
+        width: 24px;
+        height: 24px;
+        background-color: var(--strps-glow);
+        border: 2px solid rgba(255, 255, 255, .5);
         border-radius: 50%;
-        box-shadow: 0 1px 4px rgba(0, 0, 0, .5);
+        box-shadow: 0 0 8px var(--strps-glow);
     }
 }
 
-// The gauge has the colors of the digital displays in both color modes
 .gauge {
     position: relative;
-    margin-bottom: 10px;
-    background-color: #0c0c0d;
-    border: 1px solid var(--strps-border);
-    border-radius: 6px;
+    flex: 1 1 0;
+    min-width: 0;
 
     > svg {
         display: block;
         width: 100%;
-        max-height: 210px;
     }
 
     > svg text {
-        font-size: 9px;
-        fill: #a0a0a0;
+        font-size: 12px;
+        fill: var(--strps-muted);
     }
 }
 
 .gauge-track,
 .gauge-value,
-.gauge-target {
+.gauge-target,
+.gauge-tick,
+.gauge-major-tick {
     fill: none;
-    stroke: #2c2d31;
-    stroke-width: 10px;
+    stroke: var(--strps-border);
+    stroke-width: 8px;
+    stroke-linecap: round;
 }
 
 .gauge-value {
-    stroke: $digit-color;
-    filter: drop-shadow(0 0 3px $digit-color);
+    stroke: var(--strps-glow);
+    filter: drop-shadow(0 0 3px var(--strps-glow));
 }
 
 .gauge-target {
-    stroke: #fff;
+    stroke: var(--strps-text);
+    stroke-width: 2px;
+}
+
+.gauge-tick,
+.gauge-major-tick {
+    stroke: var(--strps-disabled);
+    stroke-width: 1px;
+}
+
+.gauge-major-tick {
+    stroke: var(--strps-muted);
     stroke-width: 2px;
 }
 
 .gauge-center {
     position: absolute;
-    top: 48%;
+    top: 42%;
     right: 0;
     left: 0;
-    color: #a0a0a0;
+    color: var(--strps-muted);
     font-size: 12px;
     text-align: center;
 
     .digits {
-        height: 30px;
+        width: 50%;
+        margin: 0 auto 4px;
+        color: var(--strps-glow);
 
         svg {
-            margin: 0 auto;
-        }
-    }
-
-    .rotation:global(.fa) {
-        margin-right: 6px;
-        font-size: 16px;
-        line-height: 30px;
-        vertical-align: middle;
-
-        &.on {
-            color: $digit-color;
+            filter: drop-shadow(0 0 1px var(--strps-glow));
         }
     }
 }

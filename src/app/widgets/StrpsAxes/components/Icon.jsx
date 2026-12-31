@@ -6,8 +6,16 @@ const ICONS = {
   plus: <path d="M5 12H19M12 5V19" />,
   home: <path d="M3 11.5L12 4L21 11.5M5.5 10V20H18.5V10M10 20V14.5H14V20" />,
   pencil: <path d="M4 20L5 15.5L16 4.5A1.8 1.8 0 0 1 18.5 4.5L19.5 5.5A1.8 1.8 0 0 1 19.5 8L8.5 19ZM14.5 6L18 9.5" />,
-  mist: <path d="M3 9H8V20H3ZM5.5 9V5H9M13 5H13.01M17 3H17.01M17 7H17.01M21 1.5H21.01M21 5H21.01M21 8.5H21.01" />,
-  flood: <path d="M12 3C15 7 18 10.5 18 14.5A6 6 0 0 1 6 14.5C6 10.5 9 7 12 3Z" />,
+  mist: (
+    <g>
+      <circle cx="4" cy="12" r="1.8" fill="currentColor" />
+      <path d="M9 12H21M9 9L20 4M9 15L20 20" strokeDasharray="3 3.2" />
+    </g>
+  ),
+  flood: <path d="M12 3C15 7 18 10.5 18 14.5A6 6 0 0 1 6 14.5C6 10.5 9 7 12 3ZM9 14.5A3 3 0 0 0 11.5 17.5" />,
+  cw: <path d="M19.5 14.5A8 8 0 1 1 18 6.8L20 9M20 4V9H15" />,
+  ccw: <path d="M4.5 14.5A8 8 0 1 0 6 6.8L4 9M4 4V9H9" />,
+  power: <path d="M12 3V11M7 5.8A8 8 0 1 0 17 5.8" />,
   machineZero: (
     <g>
       <path d="M5 5H2V19H5M19 5H22V19H19" />

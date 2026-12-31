@@ -85,6 +85,12 @@ test('the menu selects one of three layouts and the selection persists', async (
   await expect(widget.getByRole('img', { name: '12000' })).toBeVisible();
   await screenshot('gauge');
 
+  // The digits do not cover the field
+  await widget.getByRole('spinbutton', { name: 'Spindle speed' }).click();
+  await widget.getByRole('button', { name: /M4/ }).click();
+  await widget.getByRole('spinbutton', { name: 'Spindle speed' }).click();
+  await screenshot('typing');
+
   await selectLayout(widget, 'Speed slider');
   await expect(slider).toHaveValue('12000');
   await slider.press('ArrowRight');

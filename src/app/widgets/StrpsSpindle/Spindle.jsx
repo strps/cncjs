@@ -7,6 +7,7 @@ import controller from 'app/lib/controller';
 import i18n from 'app/lib/i18n';
 import Icon from 'app/widgets/StrpsAxes/components/Icon';
 import SegmentDisplay from 'app/widgets/StrpsAxes/components/SegmentDisplay';
+import Dial from './Dial';
 import Gauge from './Gauge';
 import { LAYOUT_COMPACT, LAYOUT_GAUGE, LAYOUT_SLIDER } from './constants';
 import styles from './index.styl';
@@ -22,39 +23,9 @@ class Spindle extends PureComponent {
       controller.command('gcode', spindleSpeed > 0 ? `${command} S${spindleSpeed}` : command);
     };
 
-    renderDisplay() {
+    renderDial(props) {
       return (
-        <SegmentDisplay className={styles.digits} digits={5} value={this.props.state.reportedSpeed} />
-      );
-    }
-
-    // The icon turns in the direction of the spindle
-    renderRotation() {
-      const spindle = get(this.props.state, 'controller.modal.spindle');
-
-      return (
-        <i
-          aria-hidden="true"
-          className={cx('fa', styles.rotation, {
-            'fa-rotate-right': spindle !== 'M4',
-            'fa-rotate-left': spindle === 'M4',
-            'fa-spin': spindle === 'M3',
-            'fa-spin-reverse': spindle === 'M4',
-            [styles.on]: spindle === 'M3' || spindle === 'M4'
-          })}
-        />
-      );
-    }
-
-    renderDisplayRow() {
-      return (
-        <div className={styles.row}>
-          <div className={styles.display}>
-            {this.renderDisplay()}
-            {i18n._('RPM')}
-          </div>
-          {this.renderRotation()}
-        </div>
+        <Dial spindle={get(this.props.state, 'controller.modal.spindle')} {...props} />
       );
     }
 
@@ -62,27 +33,45 @@ class Spindle extends PureComponent {
       const { state, actions } = this.props;
 
       return (
-        <label className={styles.speed} title={i18n._('Spindle Speed')}>
-          <input
-            type="number"
-            aria-label="Spindle speed"
-            min={0}
-            max={state.maxSpeed}
-            value={state.spindleSpeed}
-            onChange={(event) => actions.changeSpeed(event.target.value)}
-          />
-          {i18n._('RPM')}
-        </label>
+        <input
+          type="number"
+          aria-label="Spindle speed"
+          title={i18n._('Spindle Speed')}
+          min={0}
+          max={state.maxSpeed}
+          value={state.spindleSpeed}
+          onChange={(event) => actions.changeSpeed(event.target.value)}
+        />
       );
     }
 
+    renderDisplayRow({ showInput } = {}) {
+      return (
+        <div className={styles.row}>
+          <div className={styles.display}>
+            <SegmentDisplay className={styles.digits} digits={6} value={this.props.state.reportedSpeed} />
+            <div className={styles.displayFooter}>
+              {showInput && (
+                <label>
+                  {i18n._('Set')}
+                  {this.renderSpeedInput()}
+                </label>
+              )}
+              <span>{i18n._('RPM')}</span>
+            </div>
+          </div>
+          {this.renderDial()}
+        </div>
+      );
+    }
+
+    // The field shows seven-segment digits, and plain text while it has the focus
     renderSpeedRow() {
       const { state: { maxSpeed, spindleSpeed }, actions } = this.props;
       const step = maxSpeed >= 10000 ? 1000 : 100;
 
       return (
         <div className={styles.row}>
-          {this.renderSpeedInput()}
           <button
             type="button"
             className={styles.stepButton}
@@ -92,6 +81,13 @@ class Spindle extends PureComponent {
           >
             <Icon name="minus" />
           </button>
+          <label className={styles.speed}>
+            {this.renderSpeedInput()}
+            <span aria-hidden="true">
+              <SegmentDisplay className={styles.digits} digits={6} value={spindleSpeed} />
+            </span>
+            {i18n._('RPM')}
+          </label>
           <button
             type="button"
             className={styles.stepButton}
@@ -107,22 +103,22 @@ class Spindle extends PureComponent {
 
     renderSlider() {
       const { state: { maxSpeed, spindleSpeed }, actions } = this.props;
+      const ratio = Math.min(spindleSpeed / maxSpeed, 1);
 
       return (
         <div>
-          <div className={cx(styles.row, styles.sliderRow)}>
-            <input
-              type="range"
-              aria-label="Spindle speed slider"
-              className={styles.slider}
-              min={0}
-              max={maxSpeed}
-              step={maxSpeed >= 10000 ? 100 : 10}
-              value={spindleSpeed}
-              onChange={(event) => actions.changeSpeed(event.target.value)}
-            />
-            {this.renderSpeedInput()}
-          </div>
+          <input
+            type="range"
+            aria-label="Spindle speed slider"
+            className={styles.slider}
+            // The fill ends at the center of the handle, which is 28px wide
+            style={{ backgroundSize: `calc(${ratio * 100}% + ${14 - 28 * ratio}px) 100%` }}
+            min={0}
+            max={maxSpeed}
+            step={maxSpeed >= 10000 ? 100 : 10}
+            value={spindleSpeed}
+            onChange={(event) => actions.changeSpeed(event.target.value)}
+          />
           <div className={styles.row}>
             {[0.25, 0.5, 0.75, 1].map(ratio => {
               const speed = Math.round(maxSpeed * ratio);
@@ -158,7 +154,7 @@ class Spindle extends PureComponent {
             disabled={!canClick}
             onClick={this.startSpindle('M3')}
           >
-            <i aria-hidden="true" className="fa fa-rotate-right" />
+            <Icon name="cw" />
             <strong>M3</strong>
             <small>{i18n._('CW')}</small>
           </button>
@@ -170,7 +166,7 @@ class Spindle extends PureComponent {
             disabled={!canClick}
             onClick={this.startSpindle('M4')}
           >
-            <i aria-hidden="true" className="fa fa-rotate-left" />
+            <Icon name="ccw" />
             <strong>M4</strong>
             <small>{i18n._('CCW')}</small>
           </button>
@@ -181,7 +177,7 @@ class Spindle extends PureComponent {
             disabled={!canClick}
             onClick={() => controller.command('gcode', 'M5')}
           >
-            <i aria-hidden="true" className="fa fa-power-off" />
+            <Icon name="power" />
             <strong>M5</strong>
             <small>{i18n._('Stop')}</small>
           </button>
@@ -196,6 +192,7 @@ class Spindle extends PureComponent {
         <div className={styles.card}>
           <div className={styles.label}>
             {i18n._('Override')}
+            {' '}
             <strong>{override ? `${override}%` : '–'}</strong>
           </div>
           <div className={styles.row}>
@@ -254,7 +251,7 @@ class Spindle extends PureComponent {
               disabled={!canClick}
               onClick={() => controller.command('gcode', 'M9')}
             >
-              <i aria-hidden="true" className="fa fa-power-off" />
+              <Icon name="power" />
               <strong>M9</strong>
               <small>{i18n._('Off')}</small>
             </button>
@@ -280,22 +277,22 @@ class Spindle extends PureComponent {
       }
 
       return (
-        <div className={styles.spindle}>
+        <div className={cx(styles.spindle, { [styles.tall]: layout === LAYOUT_SLIDER })}>
           {layout === LAYOUT_SLIDER && (
             <div className={cx(styles.card, styles.speedCard)}>
-              {this.renderDisplayRow()}
+              {this.renderDisplayRow({ showInput: true })}
               {this.renderSlider()}
             </div>
           )}
           {layout === LAYOUT_GAUGE && (
             <div className={cx(styles.card, styles.speedCard)}>
-              <Gauge value={reportedSpeed} target={spindleSpeed} max={maxSpeed}>
-                {this.renderDisplay()}
-                <span>
-                  {this.renderRotation()}
+              <div className={styles.row}>
+                <Gauge value={reportedSpeed} target={spindleSpeed} max={maxSpeed}>
+                  <SegmentDisplay className={styles.digits} digits={5} value={reportedSpeed} />
                   {i18n._('RPM')}
-                </span>
-              </Gauge>
+                </Gauge>
+                {this.renderDial({ showNut: true })}
+              </div>
               {this.renderSpeedRow()}
             </div>
           )}
